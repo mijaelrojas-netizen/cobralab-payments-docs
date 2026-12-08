@@ -1,0 +1,31 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Cobralab Payments API (fictional, QA testing)", "version": "1.4.0"},
+  "servers": [{"url": "https://api.cobralab.example/v1"}],
+  "components": {"securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}}},
+  "security": [{"bearer": []}],
+  "paths": {
+    "/payments": {
+      "get": {"operationId": "listPayments", "summary": "List payments", "responses": {"200": {"description": "OK"}}},
+      "post": {"operationId": "createPayment", "summary": "Create a payment", "responses": {"201": {"description": "Created"}}}
+    },
+    "/payments/{payment_id}": {
+      "get": {"operationId": "getPayment", "summary": "Retrieve a payment", "parameters": [{"name": "payment_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+    },
+    "/payments/{payment_id}/capture": {
+      "post": {"operationId": "capturePayment", "summary": "Capture a payment", "parameters": [{"name": "payment_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+    },
+    "/refunds": {
+      "post": {"operationId": "createRefund", "summary": "Create a refund", "responses": {"201": {"description": "Created"}}}
+    },
+    "/refunds/{refund_id}": {
+      "get": {"operationId": "getRefund", "summary": "Retrieve a refund", "parameters": [{"name": "refund_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+    },
+    "/customers": {
+      "post": {"operationId": "createCustomer", "summary": "Create a customer", "responses": {"201": {"description": "Created"}}}
+    },
+    "/customers/{customer_id}": {
+      "patch": {"operationId": "updateCustomer", "summary": "Update a customer", "parameters": [{"name": "customer_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+    }
+  }
+}
