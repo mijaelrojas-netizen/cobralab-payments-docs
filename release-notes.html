@@ -1,10 +1,112 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Release notes - Cobralab Payments</title><style>body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px;line-height:1.55;color:#1f2328}nav{padding:10px 0;border-bottom:1px solid #ddd;margin-bottom:18px}nav a{margin-right:14px}code{background:#f3f3f3;padding:1px 5px;border-radius:4px}pre{background:#f6f8fa;padding:12px;overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left}footer{margin-top:40px;font-size:12px;color:#777;border-top:1px solid #ddd;padding-top:10px}</style></head><body>
-<nav><a href="index.html">Home</a><a href="reference.html">API Reference</a><a href="openapi.json">OpenAPI spec</a><a href="release-notes.html">Release notes</a></nav>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release notes - Cobralab Payments</title>
+<meta name="description" content="Fictional Cobralab Payments API documentation, created for QA testing.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<input type="checkbox" id="nav-toggle" class="nav-toggle">
+<header class="topbar">
+  <label for="nav-toggle" class="menu-btn" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="cbl-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7357f0"/><stop offset="1" stop-color="#2a1f6b"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#cbl-g)"/><path d="M21.6 10.4A8 8 0 1 0 21.6 21.6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M16 12.6l3.4 3.4-3.4 3.4-3.4-3.4z" fill="#8fe3c0"/></svg><span class="brand-name">Cobralab</span><span class="brand-tag">Payments Docs</span></a>
+  <nav class="topnav"><a href="index.html">Home</a><a href="reference.html">API Reference</a><a href="openapi.json">OpenAPI spec</a><a href="release-notes.html" class="active">Release notes</a></nav>
+  <div class="topbar-right"><span class="pill test">Test mode examples</span><span class="pill">API v1</span></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+<h4>Get started</h4><ul>
+<li><a href="index.html#overview">Overview</a></li>
+<li><a href="index.html#authentication">Authentication</a></li>
+<li><a href="index.html#idempotency">Idempotent requests</a></li>
+<li><a href="index.html#pagination">Pagination</a></li>
+<li><a href="index.html#errors">Errors</a></li>
+<li><a href="index.html#webhooks">Webhooks</a></li>
+<li><a href="index.html#rate-limits">Rate limits</a></li>
+<li><a href="index.html#versioning">Versioning</a></li>
+</ul><h4>API reference</h4><ul>
+<li class="group"><a href="reference.html#all-endpoints">All endpoints</a></li>
+<li class="group"><a href="reference.html#payments">Payments</a><ul class="sub">
+<li><a href="reference.html#create-payment"><span class="tag m-post">POST</span>Create a payment</a></li>
+<li><a href="reference.html#list-payments"><span class="tag m-get">GET</span>List payments</a></li>
+<li><a href="reference.html#get-payment"><span class="tag m-get">GET</span>Retrieve a payment</a></li>
+<li><a href="reference.html#capture-payment"><span class="tag m-post">POST</span>Capture a payment</a></li>
+<li><a href="reference.html#void-payment"><span class="tag m-post">POST</span>Void a payment</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#refunds">Refunds</a><ul class="sub">
+<li><a href="reference.html#create-refund"><span class="tag m-post">POST</span>Create a refund</a></li>
+<li><a href="reference.html#list-refunds"><span class="tag m-get">GET</span>List refunds</a></li>
+<li><a href="reference.html#get-refund"><span class="tag m-get">GET</span>Retrieve a refund</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#customers">Customers</a><ul class="sub">
+<li><a href="reference.html#create-customer"><span class="tag m-post">POST</span>Create a customer</a></li>
+<li><a href="reference.html#list-customers"><span class="tag m-get">GET</span>List customers</a></li>
+<li><a href="reference.html#get-customer"><span class="tag m-get">GET</span>Retrieve a customer</a></li>
+<li><a href="reference.html#update-customer"><span class="tag m-patch">PATCH</span>Update a customer</a></li>
+<li><a href="reference.html#delete-customer"><span class="tag m-delete">DELETE</span>Delete a customer</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#payment-methods">Payment methods</a><ul class="sub">
+<li><a href="reference.html#attach-payment-method"><span class="tag m-post">POST</span>Attach a payment method</a></li>
+<li><a href="reference.html#list-payment-methods"><span class="tag m-get">GET</span>List payment methods</a></li>
+<li><a href="reference.html#detach-payment-method"><span class="tag m-delete">DELETE</span>Detach a payment method</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#payouts">Payouts</a><ul class="sub">
+<li><a href="reference.html#create-payout"><span class="tag m-post">POST</span>Create a payout</a></li>
+<li><a href="reference.html#get-payout"><span class="tag m-get">GET</span>Retrieve a payout</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#balance">Balance</a><ul class="sub">
+<li><a href="reference.html#get-balance"><span class="tag m-get">GET</span>Retrieve the balance</a></li>
+<li><a href="reference.html#list-balance-transactions"><span class="tag m-get">GET</span>List balance transactions</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#disputes">Disputes</a><ul class="sub">
+<li><a href="reference.html#get-dispute"><span class="tag m-get">GET</span>Retrieve a dispute</a></li>
+<li><a href="reference.html#submit-dispute-evidence"><span class="tag m-post">POST</span>Submit dispute evidence</a></li>
+<li><a href="reference.html#close-dispute"><span class="tag m-post">POST</span>Close a dispute</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#invoices">Invoices</a><ul class="sub">
+<li><a href="reference.html#create-invoice"><span class="tag m-post">POST</span>Create an invoice</a></li>
+<li><a href="reference.html#get-invoice"><span class="tag m-get">GET</span>Retrieve an invoice</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#subscriptions">Subscriptions</a><ul class="sub">
+<li><a href="reference.html#create-subscription"><span class="tag m-post">POST</span>Create a subscription</a></li>
+<li><a href="reference.html#get-subscription"><span class="tag m-get">GET</span>Retrieve a subscription</a></li>
+<li><a href="reference.html#cancel-subscription"><span class="tag m-delete">DELETE</span>Cancel a subscription</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#products">Products &amp; prices</a><ul class="sub">
+<li><a href="reference.html#create-product"><span class="tag m-post">POST</span>Create a product</a></li>
+<li><a href="reference.html#create-price"><span class="tag m-post">POST</span>Create a price</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#webhook-endpoints">Webhook endpoints</a><ul class="sub">
+<li><a href="reference.html#create-webhook-endpoint"><span class="tag m-post">POST</span>Create a webhook endpoint</a></li>
+<li><a href="reference.html#list-webhook-endpoints"><span class="tag m-get">GET</span>List webhook endpoints</a></li>
+<li><a href="reference.html#update-webhook-endpoint"><span class="tag m-patch">PATCH</span>Update a webhook endpoint</a></li>
+<li><a href="reference.html#delete-webhook-endpoint"><span class="tag m-delete">DELETE</span>Delete a webhook endpoint</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#events">Event types</a><ul class="sub">
+<li><a href="reference.html#list-event-types"><span class="tag m-get">GET</span>List event types</a></li>
+</ul></li>
+<li class="group"><a href="reference.html#errors">Error codes</a></li>
+</ul><h4>Resources</h4><ul>
+<li><a href="release-notes.html" class="active">Release notes</a></li>
+<li><a href="openapi.json">OpenAPI 3.0 spec</a></li></ul>
+</aside>
+<main class="content narrow">
+<div class="eyebrow">Changelog</div>
 <h1>Release notes</h1>
+<p class="lead">Changes to the Cobralab Payments API, newest first. See <a href="index.html#versioning">Versioning</a> for our compatibility policy.</p>
+<div class="changelog">
 <h2>v1.5.0 — 2026-12-10</h2><ul><li>New endpoint <code>POST /v1/payments/{payment_id}/void</code> to void an authorized payment before capture.</li></ul>
 <h2>v1.4.0 — 2026-11-18</h2><ul><li>Partial capture: <code>amount</code> is now accepted in <code>POST /v1/payments/{payment_id}/capture</code>.</li></ul>
 <h2>v1.3.0 — 2026-10-02</h2><ul><li>Added <code>PATCH /v1/customers/{customer_id}</code>.</li><li>Rate limit raised to 100 requests per minute.</li></ul>
 <h2>v1.2.0 — 2026-08-20</h2><ul><li>Bank transfers available as payment method.</li></ul>
-<footer>Documentación ficticia creada para pruebas de QA de IonMind Sentinel. No corresponde a ningún servicio real.</footer>
-</body></html>
+</div>
+<footer class="site-footer">
+  <div class="footer-links"><a href="index.html">Home</a><a href="reference.html">API Reference</a><a href="openapi.json">OpenAPI spec</a><a href="release-notes.html">Release notes</a></div>
+  <p class="disclaimer">Documentación ficticia creada para pruebas de QA de IonMind Sentinel. No corresponde a ningún servicio real.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

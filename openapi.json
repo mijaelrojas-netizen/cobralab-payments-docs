@@ -1,31 +1,3002 @@
 {
   "openapi": "3.0.3",
-  "info": {"title": "Cobralab Payments API (fictional, QA testing)", "version": "1.4.0"},
-  "servers": [{"url": "https://api.cobralab.example/v1"}],
-  "components": {"securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}}},
-  "security": [{"bearer": []}],
+  "info": {
+    "title": "Cobralab Payments API (fictional, QA testing)",
+    "version": "1.4.0",
+    "description": "Fictional API documentation created for IonMind Sentinel QA testing. It does not correspond to any real service; *.example domains do not exist."
+  },
+  "servers": [
+    {
+      "url": "https://api.cobralab.example/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Payments",
+      "description": "A payment moves money from a customer to your Cobralab balance. Payments created with capture_method=manual are authorized first and must be captured or voided afterwards."
+    },
+    {
+      "name": "Refunds",
+      "description": "Refunds return all or part of a captured payment to the customer. A payment can have several partial refunds up to its captured amount."
+    },
+    {
+      "name": "Customers",
+      "description": "Customers let you save payment methods, group payments and run subscriptions for the same buyer."
+    },
+    {
+      "name": "Payment methods",
+      "description": "Payment methods are cards or bank accounts saved to a customer. Raw card numbers never reach your server: collect them with the Cobralab client library to get a one-time pm_ token, then attach it."
+    },
+    {
+      "name": "Payouts",
+      "description": "Payouts send available balance to your registered bank account. Automatic payouts run on your schedule; use these endpoints for manual payouts."
+    },
+    {
+      "name": "Balance",
+      "description": "Your balance holds funds from payments, minus refunds, disputes and fees. Every movement is recorded as a balance transaction."
+    },
+    {
+      "name": "Disputes",
+      "description": "A dispute is opened when a cardholder questions a payment with their card issuer. The disputed amount is held until the dispute closes. Respond with evidence before evidence_due_by."
+    },
+    {
+      "name": "Invoices",
+      "description": "Invoices request payment from a customer for one or more prices. Subscriptions create invoices automatically every period."
+    },
+    {
+      "name": "Subscriptions",
+      "description": "Subscriptions charge a customer for a recurring price every interval, creating an invoice each period."
+    },
+    {
+      "name": "Products and prices",
+      "description": "Products describe what you sell; prices define how much and how often to charge for a product. Prices are immutable: create a new price to change an amount."
+    },
+    {
+      "name": "Webhook endpoints",
+      "description": "Webhook endpoints are HTTPS URLs on your server that receive event notifications. See Webhooks for signature verification."
+    },
+    {
+      "name": "Event types",
+      "description": "The catalog of event types that can be sent to webhook endpoints."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Unique key to make POST requests safe to retry (stored 24 hours).",
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "type",
+              "code",
+              "message"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "api_error",
+                  "authentication_error",
+                  "card_error",
+                  "idempotency_error",
+                  "invalid_request_error",
+                  "rate_limit_error"
+                ]
+              },
+              "code": {
+                "type": "string"
+              },
+              "decline_code": {
+                "type": "string",
+                "nullable": true
+              },
+              "message": {
+                "type": "string"
+              },
+              "param": {
+                "type": "string",
+                "nullable": true
+              },
+              "request_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
   "paths": {
     "/payments": {
-      "get": {"operationId": "listPayments", "summary": "List payments", "responses": {"200": {"description": "OK"}}},
-      "post": {"operationId": "createPayment", "summary": "Create a payment", "responses": {"201": {"description": "Created"}}}
+      "post": {
+        "operationId": "createPayment",
+        "summary": "Create a payment",
+        "description": "Creates a payment and attempts to charge the given payment method. With capture_method=manual the funds are only authorized; capture them later.",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "description": "Amount in minor currency units (e.g. 4990 = 49.90)."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "Three-letter ISO 4217 currency code, lowercase."
+                  },
+                  "customer_id": {
+                    "type": "string",
+                    "description": "ID of the customer this payment belongs to."
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "bank_transfer"
+                    ],
+                    "description": "Payment method family. Defaults to card."
+                  },
+                  "payment_method_id": {
+                    "type": "string",
+                    "description": "Saved payment method to charge. Required for card unless a one-time token is used."
+                  },
+                  "capture_method": {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "manual"
+                    ],
+                    "description": "automatic captures immediately; manual only authorizes."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Arbitrary text shown in the dashboard and on receipts."
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Up to 20 key/value pairs for your own use."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "example": {
+                "amount": 4990,
+                "currency": "usd",
+                "customer_id": "cus_8LmQ2rT5vA",
+                "method": "card",
+                "payment_method_id": "pm_1Qx7KaZ2",
+                "capture_method": "manual",
+                "description": "Order 1042",
+                "metadata": {
+                  "order_id": "1042"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "pay_3Nf8Qk2vT9xLm1",
+                  "object": "payment",
+                  "amount": 4990,
+                  "amount_captured": 0,
+                  "amount_refunded": 0,
+                  "currency": "usd",
+                  "status": "requires_capture",
+                  "capture_method": "manual",
+                  "method": "card",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "payment_method_id": "pm_1Qx7KaZ2",
+                  "description": "Order 1042",
+                  "decline_code": null,
+                  "metadata": {
+                    "order_id": "1042"
+                  },
+                  "livemode": false,
+                  "created": 1765200000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "card_declined: The card was declined; see decline_code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "idempotency_key_reused: The Idempotency-Key was reused with different parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPayments",
+        "summary": "List payments",
+        "description": "Returns payments sorted by creation date, newest first.",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of objects to return, between 1 and 100. Defaults to 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for pagination: the ID of the last object from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Only return payments with this status.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requires_capture",
+                "processing",
+                "succeeded",
+                "failed",
+                "voided"
+              ]
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Only return payments for this customer.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "pay_3Nf8Qk2vT9xLm1",
+                      "object": "payment",
+                      "amount": 4990,
+                      "amount_captured": 4990,
+                      "amount_refunded": 0,
+                      "currency": "usd",
+                      "status": "succeeded",
+                      "capture_method": "automatic",
+                      "method": "card",
+                      "customer_id": "cus_8LmQ2rT5vA",
+                      "payment_method_id": "pm_1Qx7KaZ2",
+                      "description": "Order 1042",
+                      "decline_code": null,
+                      "metadata": {
+                        "order_id": "1042"
+                      },
+                      "livemode": false,
+                      "created": 1765200000
+                    },
+                    {
+                      "id": "pay_3Nf8Qk2vT9xLm0",
+                      "object": "payment",
+                      "amount": 1200,
+                      "amount_captured": 1200,
+                      "amount_refunded": 0,
+                      "currency": "usd",
+                      "status": "succeeded",
+                      "capture_method": "automatic",
+                      "method": "card",
+                      "customer_id": "cus_8LmQ2rT5vA",
+                      "payment_method_id": "pm_1Qx7KaZ2",
+                      "description": "Order 1041",
+                      "decline_code": null,
+                      "metadata": {
+                        "order_id": "1041"
+                      },
+                      "livemode": false,
+                      "created": 1765200000
+                    }
+                  ],
+                  "has_more": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/payments/{payment_id}": {
-      "get": {"operationId": "getPayment", "summary": "Retrieve a payment", "parameters": [{"name": "payment_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+      "get": {
+        "operationId": "getPayment",
+        "summary": "Retrieve a payment",
+        "description": "Retrieves a payment by ID.",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the payment, e.g. pay_3Nf8Qk2vT9xLm1.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "pay_3Nf8Qk2vT9xLm1",
+                  "object": "payment",
+                  "amount": 4990,
+                  "amount_captured": 0,
+                  "amount_refunded": 0,
+                  "currency": "usd",
+                  "status": "requires_capture",
+                  "capture_method": "manual",
+                  "method": "card",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "payment_method_id": "pm_1Qx7KaZ2",
+                  "description": "Order 1042",
+                  "decline_code": null,
+                  "metadata": {
+                    "order_id": "1042"
+                  },
+                  "livemode": false,
+                  "created": 1765200000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No payment exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/payments/{payment_id}/capture": {
-      "post": {"operationId": "capturePayment", "summary": "Capture a payment", "parameters": [{"name": "payment_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+      "post": {
+        "operationId": "capturePayment",
+        "summary": "Capture a payment",
+        "description": "Captures an authorized payment. Optional amount for partial capture; the uncaptured remainder is released.",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of a payment in status requires_capture.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "description": "Amount to capture in minor units. Defaults to the full authorized amount."
+                  }
+                }
+              },
+              "example": {
+                "amount": 3000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "pay_3Nf8Qk2vT9xLm1",
+                  "object": "payment",
+                  "amount": 4990,
+                  "amount_captured": 3000,
+                  "amount_refunded": 0,
+                  "currency": "usd",
+                  "status": "succeeded",
+                  "capture_method": "manual",
+                  "method": "card",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "payment_method_id": "pm_1Qx7KaZ2",
+                  "description": "Order 1042",
+                  "decline_code": null,
+                  "metadata": {
+                    "order_id": "1042"
+                  },
+                  "livemode": false,
+                  "created": 1765200000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "amount_too_large: amount is greater than the authorized amount.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No payment exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment_not_capturable: The payment is not in status requires_capture.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{payment_id}/void": {
+      "post": {
+        "operationId": "voidPayment",
+        "summary": "Void a payment",
+        "description": "Voids an authorized payment before capture and releases the hold on the customer's funds. Captured payments cannot be voided; create a refund instead.",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of a payment in status requires_capture.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "duplicate",
+                      "fraudulent",
+                      "requested_by_customer",
+                      "abandoned"
+                    ],
+                    "description": "Why the payment is voided."
+                  }
+                }
+              },
+              "example": {
+                "reason": "requested_by_customer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "pay_3Nf8Qk2vT9xLm1",
+                  "object": "payment",
+                  "amount": 4990,
+                  "amount_captured": 0,
+                  "amount_refunded": 0,
+                  "currency": "usd",
+                  "status": "voided",
+                  "capture_method": "manual",
+                  "method": "card",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "payment_method_id": "pm_1Qx7KaZ2",
+                  "description": "Order 1042",
+                  "decline_code": null,
+                  "metadata": {
+                    "order_id": "1042"
+                  },
+                  "livemode": false,
+                  "created": 1765200000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No payment exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment_not_voidable: The payment was already captured, voided or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/refunds": {
-      "post": {"operationId": "createRefund", "summary": "Create a refund", "responses": {"201": {"description": "Created"}}}
+      "post": {
+        "operationId": "createRefund",
+        "summary": "Create a refund",
+        "description": "Refunds a captured payment. Omit amount to refund the remaining refundable amount.",
+        "tags": [
+          "Refunds"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_id": {
+                    "type": "string",
+                    "description": "ID of the payment to refund."
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "description": "Amount to refund in minor units. Defaults to the full refundable amount."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "duplicate",
+                      "fraudulent",
+                      "requested_by_customer"
+                    ],
+                    "description": "Reason shown to the customer and in reports."
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Key/value pairs for your own use."
+                  }
+                },
+                "required": [
+                  "payment_id"
+                ]
+              },
+              "example": {
+                "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                "amount": 1500,
+                "reason": "requested_by_customer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "re_7Hk2Lq9P",
+                  "object": "refund",
+                  "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                  "amount": 1500,
+                  "currency": "usd",
+                  "reason": "requested_by_customer",
+                  "status": "pending",
+                  "metadata": {},
+                  "created": 1765203600
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "amount_exceeds_refundable: amount is greater than what remains refundable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No payment exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment_disputed: The payment has an open dispute and cannot be refunded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listRefunds",
+        "summary": "List refunds",
+        "description": "Returns refunds, newest first, optionally filtered by payment.",
+        "tags": [
+          "Refunds"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of objects to return, between 1 and 100. Defaults to 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for pagination: the ID of the last object from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payment_id",
+            "in": "query",
+            "required": false,
+            "description": "Only return refunds for this payment.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "re_7Hk2Lq9P",
+                      "object": "refund",
+                      "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                      "amount": 1500,
+                      "currency": "usd",
+                      "reason": "requested_by_customer",
+                      "status": "succeeded",
+                      "metadata": {},
+                      "created": 1765203600
+                    }
+                  ],
+                  "has_more": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/refunds/{refund_id}": {
-      "get": {"operationId": "getRefund", "summary": "Retrieve a refund", "parameters": [{"name": "refund_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+      "get": {
+        "operationId": "getRefund",
+        "summary": "Retrieve a refund",
+        "description": "Retrieves a refund by ID.",
+        "tags": [
+          "Refunds"
+        ],
+        "parameters": [
+          {
+            "name": "refund_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the refund, e.g. re_7Hk2Lq9P.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "re_7Hk2Lq9P",
+                  "object": "refund",
+                  "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                  "amount": 1500,
+                  "currency": "usd",
+                  "reason": "requested_by_customer",
+                  "status": "succeeded",
+                  "metadata": {},
+                  "created": 1765203600
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No refund exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/customers": {
-      "post": {"operationId": "createCustomer", "summary": "Create a customer", "responses": {"201": {"description": "Created"}}}
+      "post": {
+        "operationId": "createCustomer",
+        "summary": "Create a customer",
+        "description": "Creates a customer.",
+        "tags": [
+          "Customers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "Customer email address. Receipts are sent here."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Full name or business name."
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Phone number in E.164 format."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Internal note, not shown to the customer."
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Key/value pairs for your own use."
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              },
+              "example": {
+                "email": "ada@shop.example",
+                "name": "Ada Ruiz",
+                "phone": "+15550100",
+                "metadata": {
+                  "tier": "gold"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "cus_8LmQ2rT5vA",
+                  "object": "customer",
+                  "email": "ada@shop.example",
+                  "name": "Ada Ruiz",
+                  "phone": "+15550100",
+                  "description": null,
+                  "default_payment_method_id": null,
+                  "metadata": {
+                    "tier": "gold"
+                  },
+                  "livemode": false,
+                  "created": 1765100000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "email_already_exists: Another customer in this account already uses this email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listCustomers",
+        "summary": "List customers",
+        "description": "Returns customers, newest first.",
+        "tags": [
+          "Customers"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of objects to return, between 1 and 100. Defaults to 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for pagination: the ID of the last object from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "description": "Only return the customer with this exact email.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "cus_8LmQ2rT5vA",
+                      "object": "customer",
+                      "email": "ada@shop.example",
+                      "name": "Ada Ruiz",
+                      "phone": "+15550100",
+                      "description": null,
+                      "default_payment_method_id": "pm_1Qx7KaZ2",
+                      "metadata": {
+                        "tier": "gold"
+                      },
+                      "livemode": false,
+                      "created": 1765100000
+                    }
+                  ],
+                  "has_more": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/customers/{customer_id}": {
-      "patch": {"operationId": "updateCustomer", "summary": "Update a customer", "parameters": [{"name": "customer_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "OK"}}}
+      "get": {
+        "operationId": "getCustomer",
+        "summary": "Retrieve a customer",
+        "description": "Retrieves a customer by ID.",
+        "tags": [
+          "Customers"
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the customer, e.g. cus_8LmQ2rT5vA.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "cus_8LmQ2rT5vA",
+                  "object": "customer",
+                  "email": "ada@shop.example",
+                  "name": "Ada Ruiz",
+                  "phone": "+15550100",
+                  "description": null,
+                  "default_payment_method_id": "pm_1Qx7KaZ2",
+                  "metadata": {
+                    "tier": "gold"
+                  },
+                  "livemode": false,
+                  "created": 1765100000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCustomer",
+        "summary": "Update a customer",
+        "description": "Updates the given fields of a customer. Fields you omit are left unchanged.",
+        "tags": [
+          "Customers"
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the customer to update.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "New email address."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "New name."
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "New phone number in E.164 format."
+                  },
+                  "default_payment_method_id": {
+                    "type": "string",
+                    "description": "Attached payment method to use by default for invoices and subscriptions."
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Keys to set; send an empty value to remove a key."
+                  }
+                }
+              },
+              "example": {
+                "name": "Ada Ruiz Soto",
+                "default_payment_method_id": "pm_1Qx7KaZ2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "cus_8LmQ2rT5vA",
+                  "object": "customer",
+                  "email": "ada@shop.example",
+                  "name": "Ada Ruiz Soto",
+                  "phone": "+15550100",
+                  "description": null,
+                  "default_payment_method_id": "pm_1Qx7KaZ2",
+                  "metadata": {
+                    "tier": "gold"
+                  },
+                  "livemode": false,
+                  "created": 1765100000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCustomer",
+        "summary": "Delete a customer",
+        "description": "Permanently deletes a customer and detaches all of its payment methods. Past payments are kept.",
+        "tags": [
+          "Customers"
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the customer to delete.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "cus_8LmQ2rT5vA",
+                  "object": "customer",
+                  "deleted": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "customer_has_active_subscriptions: Cancel the customer's active subscriptions first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{customer_id}/payment_methods": {
+      "post": {
+        "operationId": "attachPaymentMethod",
+        "summary": "Attach a payment method",
+        "description": "Attaches a tokenized payment method to a customer so it can be charged again later.",
+        "tags": [
+          "Payment methods"
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the customer.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_method_id": {
+                    "type": "string",
+                    "description": "Token of the payment method created client-side."
+                  },
+                  "set_as_default": {
+                    "type": "boolean",
+                    "description": "Also make it the customer's default payment method."
+                  }
+                },
+                "required": [
+                  "payment_method_id"
+                ]
+              },
+              "example": {
+                "payment_method_id": "pm_1Qx7KaZ2",
+                "set_as_default": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "pm_1Qx7KaZ2",
+                  "object": "payment_method",
+                  "type": "card",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "card": {
+                    "brand": "generic",
+                    "last4": "1881",
+                    "exp_month": 8,
+                    "exp_year": 2029,
+                    "funding": "credit"
+                  },
+                  "bank_account": null,
+                  "created": 1765100500
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment_method_already_attached: The payment method belongs to another customer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPaymentMethods",
+        "summary": "List payment methods",
+        "description": "Lists the payment methods attached to a customer.",
+        "tags": [
+          "Payment methods"
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the customer.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Filter by payment method type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "card",
+                "bank_account"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of objects to return, between 1 and 100. Defaults to 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for pagination: the ID of the last object from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "pm_1Qx7KaZ2",
+                      "object": "payment_method",
+                      "type": "card",
+                      "customer_id": "cus_8LmQ2rT5vA",
+                      "card": {
+                        "brand": "generic",
+                        "last4": "1881",
+                        "exp_month": 8,
+                        "exp_year": 2029,
+                        "funding": "credit"
+                      },
+                      "bank_account": null,
+                      "created": 1765100500
+                    }
+                  ],
+                  "has_more": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{customer_id}/payment_methods/{payment_method_id}": {
+      "delete": {
+        "operationId": "detachPaymentMethod",
+        "summary": "Detach a payment method",
+        "description": "Detaches a payment method from a customer. It can no longer be charged.",
+        "tags": [
+          "Payment methods"
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the customer.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payment_method_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the attached payment method.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "pm_1Qx7KaZ2",
+                  "object": "payment_method",
+                  "type": "card",
+                  "customer_id": null,
+                  "card": {
+                    "brand": "generic",
+                    "last4": "1881",
+                    "exp_month": 8,
+                    "exp_year": 2029,
+                    "funding": "credit"
+                  },
+                  "bank_account": null,
+                  "created": 1765100500
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: The customer does not exist or the payment method is not attached to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payouts": {
+      "post": {
+        "operationId": "createPayout",
+        "summary": "Create a payout",
+        "description": "Sends funds from your available balance to a bank account.",
+        "tags": [
+          "Payouts"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "description": "Amount in minor units. Must not exceed the available balance."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "Currency of the balance to pay out."
+                  },
+                  "destination": {
+                    "type": "string",
+                    "description": "ID of the bank account (ba_). Defaults to your primary account."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Text shown on your bank statement."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "example": {
+                "amount": 250000,
+                "currency": "usd",
+                "destination": "ba_9Rk3Pd7E",
+                "description": "Weekly settlement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "po_4Tz8Wm1C",
+                  "object": "payout",
+                  "amount": 250000,
+                  "currency": "usd",
+                  "status": "in_transit",
+                  "destination": "ba_9Rk3Pd7E",
+                  "arrival_date": 1765411200,
+                  "description": "Weekly settlement",
+                  "created": 1765238400
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "balance_insufficient: The available balance is lower than amount.; parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payouts/{payout_id}": {
+      "get": {
+        "operationId": "getPayout",
+        "summary": "Retrieve a payout",
+        "description": "Retrieves a payout by ID.",
+        "tags": [
+          "Payouts"
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the payout, e.g. po_4Tz8Wm1C.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "po_4Tz8Wm1C",
+                  "object": "payout",
+                  "amount": 250000,
+                  "currency": "usd",
+                  "status": "paid",
+                  "destination": "ba_9Rk3Pd7E",
+                  "arrival_date": 1765411200,
+                  "description": "Weekly settlement",
+                  "created": 1765238400
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No payout exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/balance": {
+      "get": {
+        "operationId": "getBalance",
+        "summary": "Retrieve the balance",
+        "description": "Returns available and pending funds per currency for the authenticated account.",
+        "tags": [
+          "Balance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "balance",
+                  "available": [
+                    {
+                      "amount": 1285040,
+                      "currency": "usd"
+                    }
+                  ],
+                  "pending": [
+                    {
+                      "amount": 48150,
+                      "currency": "usd"
+                    }
+                  ],
+                  "livemode": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "api_key_invalid: The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/balance_transactions": {
+      "get": {
+        "operationId": "listBalanceTransactions",
+        "summary": "List balance transactions",
+        "description": "Returns every movement of your balance (payments, refunds, fees, disputes, payouts), newest first.",
+        "tags": [
+          "Balance"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of objects to return, between 1 and 100. Defaults to 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for pagination: the ID of the last object from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Only return transactions of this type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "payment",
+                "refund",
+                "dispute",
+                "payout",
+                "fee",
+                "adjustment"
+              ]
+            }
+          },
+          {
+            "name": "payout_id",
+            "in": "query",
+            "required": false,
+            "description": "Only return the transactions settled by this payout.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "txn_2Kp7Yv4M",
+                      "object": "balance_transaction",
+                      "type": "payment",
+                      "amount": 4990,
+                      "fee": 175,
+                      "net": 4815,
+                      "currency": "usd",
+                      "source_id": "pay_3Nf8Qk2vT9xLm1",
+                      "payout_id": null,
+                      "available_on": 1765372800,
+                      "created": 1765200000
+                    }
+                  ],
+                  "has_more": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disputes/{dispute_id}": {
+      "get": {
+        "operationId": "getDispute",
+        "summary": "Retrieve a dispute",
+        "description": "Retrieves a dispute, including the evidence submitted so far.",
+        "tags": [
+          "Disputes"
+        ],
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the dispute, e.g. dp_6Vb1Nc8Q.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "dp_6Vb1Nc8Q",
+                  "object": "dispute",
+                  "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                  "amount": 4990,
+                  "currency": "usd",
+                  "reason": "product_not_received",
+                  "status": "needs_response",
+                  "evidence_due_by": 1766016000,
+                  "evidence": {
+                    "customer_email": null,
+                    "product_description": null,
+                    "shipping_tracking_number": null,
+                    "receipt_file_id": null,
+                    "uncategorized_text": null
+                  },
+                  "created": 1765300000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No dispute exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disputes/{dispute_id}/evidence": {
+      "post": {
+        "operationId": "submitDisputeEvidence",
+        "summary": "Submit dispute evidence",
+        "description": "Adds or updates evidence for a dispute. Evidence is saved as a draft until you send submit=true; after submission it can no longer be changed.",
+        "tags": [
+          "Disputes"
+        ],
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the dispute.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customer_email": {
+                    "type": "string",
+                    "description": "Email the customer used for the purchase."
+                  },
+                  "product_description": {
+                    "type": "string",
+                    "description": "What was sold, in plain words."
+                  },
+                  "shipping_tracking_number": {
+                    "type": "string",
+                    "description": "Carrier tracking number for physical goods."
+                  },
+                  "receipt_file_id": {
+                    "type": "string",
+                    "description": "ID of an uploaded receipt file (file_)."
+                  },
+                  "uncategorized_text": {
+                    "type": "string",
+                    "description": "Any other relevant information, up to 20,000 characters."
+                  },
+                  "submit": {
+                    "type": "boolean",
+                    "description": "Send the evidence to the issuer now. Defaults to false."
+                  }
+                }
+              },
+              "example": {
+                "customer_email": "ada@shop.example",
+                "product_description": "Pro seat, monthly",
+                "shipping_tracking_number": "TRK-0099812",
+                "submit": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "dp_6Vb1Nc8Q",
+                  "object": "dispute",
+                  "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                  "amount": 4990,
+                  "currency": "usd",
+                  "reason": "product_not_received",
+                  "status": "under_review",
+                  "evidence_due_by": 1766016000,
+                  "evidence": {
+                    "customer_email": "ada@shop.example",
+                    "product_description": "Pro seat, monthly",
+                    "shipping_tracking_number": "TRK-0099812",
+                    "receipt_file_id": null,
+                    "uncategorized_text": null
+                  },
+                  "created": 1765300000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No dispute exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "dispute_evidence_deadline_passed: evidence_due_by has passed or evidence was already submitted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disputes/{dispute_id}/close": {
+      "post": {
+        "operationId": "closeDispute",
+        "summary": "Close a dispute",
+        "description": "Accepts the dispute as lost. The disputed amount is returned to the cardholder and the dispute fee is kept. This cannot be undone.",
+        "tags": [
+          "Disputes"
+        ],
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the dispute to close.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "dp_6Vb1Nc8Q",
+                  "object": "dispute",
+                  "payment_id": "pay_3Nf8Qk2vT9xLm1",
+                  "amount": 4990,
+                  "currency": "usd",
+                  "reason": "product_not_received",
+                  "status": "lost",
+                  "evidence_due_by": 1766016000,
+                  "evidence": {
+                    "customer_email": null,
+                    "product_description": null,
+                    "shipping_tracking_number": null,
+                    "receipt_file_id": null,
+                    "uncategorized_text": null
+                  },
+                  "created": 1765300000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No dispute exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "dispute_already_closed: The dispute is already closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices": {
+      "post": {
+        "operationId": "createInvoice",
+        "summary": "Create an invoice",
+        "description": "Creates a draft invoice for a customer. Draft invoices are finalized and sent automatically one hour after creation.",
+        "tags": [
+          "Invoices"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string",
+                    "description": "ID of the customer to invoice."
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "price_id"
+                      ],
+                      "properties": {
+                        "price_id": {
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    },
+                    "description": "Line items, each with price_id and quantity."
+                  },
+                  "days_until_due": {
+                    "type": "integer",
+                    "description": "Days the customer has to pay. Defaults to 30."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Memo shown on the invoice."
+                  }
+                },
+                "required": [
+                  "customer_id",
+                  "items"
+                ]
+              },
+              "example": {
+                "customer_id": "cus_8LmQ2rT5vA",
+                "items": [
+                  {
+                    "price_id": "price_3Fd8Ws1X",
+                    "quantity": 2
+                  }
+                ],
+                "days_until_due": 14
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "in_5Gh2Jk7L",
+                  "object": "invoice",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "status": "draft",
+                  "currency": "usd",
+                  "amount_due": 9800,
+                  "amount_paid": 0,
+                  "days_until_due": 14,
+                  "lines": [
+                    {
+                      "price_id": "price_3Fd8Ws1X",
+                      "quantity": 2,
+                      "amount": 9800
+                    }
+                  ],
+                  "subscription_id": null,
+                  "created": 1765250000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer or price exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{invoice_id}": {
+      "get": {
+        "operationId": "getInvoice",
+        "summary": "Retrieve an invoice",
+        "description": "Retrieves an invoice by ID.",
+        "tags": [
+          "Invoices"
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the invoice, e.g. in_5Gh2Jk7L.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "in_5Gh2Jk7L",
+                  "object": "invoice",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "status": "open",
+                  "currency": "usd",
+                  "amount_due": 9800,
+                  "amount_paid": 0,
+                  "days_until_due": 14,
+                  "lines": [
+                    {
+                      "price_id": "price_3Fd8Ws1X",
+                      "quantity": 2,
+                      "amount": 9800
+                    }
+                  ],
+                  "subscription_id": null,
+                  "created": 1765250000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No invoice exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subscriptions": {
+      "post": {
+        "operationId": "createSubscription",
+        "summary": "Create a subscription",
+        "description": "Subscribes a customer to a recurring price. The first invoice is created immediately, or when the trial ends.",
+        "tags": [
+          "Subscriptions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string",
+                    "description": "ID of the customer."
+                  },
+                  "price_id": {
+                    "type": "string",
+                    "description": "ID of a recurring price."
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "description": "Number of units. Defaults to 1."
+                  },
+                  "trial_period_days": {
+                    "type": "integer",
+                    "description": "Days of free trial before the first charge."
+                  },
+                  "default_payment_method_id": {
+                    "type": "string",
+                    "description": "Payment method to charge. Defaults to the customer's default."
+                  }
+                },
+                "required": [
+                  "customer_id",
+                  "price_id"
+                ]
+              },
+              "example": {
+                "customer_id": "cus_8LmQ2rT5vA",
+                "price_id": "price_3Fd8Ws1X",
+                "trial_period_days": 14
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "sub_9Ab3Cd5E",
+                  "object": "subscription",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "price_id": "price_3Fd8Ws1X",
+                  "quantity": 1,
+                  "status": "trialing",
+                  "current_period_start": 1765250000,
+                  "current_period_end": 1767928400,
+                  "trial_end": 1766459600,
+                  "cancel_at_period_end": false,
+                  "default_payment_method_id": "pm_1Qx7KaZ2",
+                  "created": 1765250000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "card_declined: The first payment failed; the subscription is created as incomplete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No customer or price exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subscriptions/{subscription_id}": {
+      "get": {
+        "operationId": "getSubscription",
+        "summary": "Retrieve a subscription",
+        "description": "Retrieves a subscription by ID.",
+        "tags": [
+          "Subscriptions"
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the subscription, e.g. sub_9Ab3Cd5E.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "sub_9Ab3Cd5E",
+                  "object": "subscription",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "price_id": "price_3Fd8Ws1X",
+                  "quantity": 1,
+                  "status": "active",
+                  "current_period_start": 1765250000,
+                  "current_period_end": 1767928400,
+                  "trial_end": 1766459600,
+                  "cancel_at_period_end": false,
+                  "default_payment_method_id": "pm_1Qx7KaZ2",
+                  "created": 1765250000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No subscription exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelSubscription",
+        "summary": "Cancel a subscription",
+        "description": "Cancels a subscription immediately, or at the end of the current period with at_period_end=true.",
+        "tags": [
+          "Subscriptions"
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the subscription to cancel.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at_period_end",
+            "in": "query",
+            "required": false,
+            "description": "Keep the subscription active until the current period ends.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "sub_9Ab3Cd5E",
+                  "object": "subscription",
+                  "customer_id": "cus_8LmQ2rT5vA",
+                  "price_id": "price_3Fd8Ws1X",
+                  "quantity": 1,
+                  "status": "active",
+                  "current_period_start": 1765250000,
+                  "current_period_end": 1767928400,
+                  "trial_end": 1766459600,
+                  "cancel_at_period_end": true,
+                  "default_payment_method_id": "pm_1Qx7KaZ2",
+                  "created": 1765250000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No subscription exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "subscription_already_canceled: The subscription is already canceled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products": {
+      "post": {
+        "operationId": "createProduct",
+        "summary": "Create a product",
+        "description": "Creates a product.",
+        "tags": [
+          "Products and prices"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name shown to customers on invoices and receipts."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Longer description."
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "description": "Whether the product can be sold. Defaults to true."
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "example": {
+                "name": "Cobralab Pro seat",
+                "description": "One seat of the Pro workspace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "prod_2Ws8Ex4R",
+                  "object": "product",
+                  "name": "Cobralab Pro seat",
+                  "description": "One seat of the Pro workspace",
+                  "active": true,
+                  "created": 1765000000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prices": {
+      "post": {
+        "operationId": "createPrice",
+        "summary": "Create a price",
+        "description": "Creates a one-time or recurring price for a product.",
+        "tags": [
+          "Products and prices"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "product_id": {
+                    "type": "string",
+                    "description": "ID of the product."
+                  },
+                  "unit_amount": {
+                    "type": "integer",
+                    "description": "Amount per unit in minor units."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "Three-letter ISO 4217 currency code, lowercase."
+                  },
+                  "recurring_interval": {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "week",
+                      "month",
+                      "year"
+                    ],
+                    "description": "Charge interval for recurring prices. Omit for one-time prices."
+                  },
+                  "nickname": {
+                    "type": "string",
+                    "description": "Internal label, not shown to customers."
+                  }
+                },
+                "required": [
+                  "product_id",
+                  "unit_amount",
+                  "currency"
+                ]
+              },
+              "example": {
+                "product_id": "prod_2Ws8Ex4R",
+                "unit_amount": 4900,
+                "currency": "usd",
+                "recurring_interval": "month",
+                "nickname": "Pro monthly"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "price_3Fd8Ws1X",
+                  "object": "price",
+                  "product_id": "prod_2Ws8Ex4R",
+                  "unit_amount": 4900,
+                  "currency": "usd",
+                  "recurring_interval": "month",
+                  "nickname": "Pro monthly",
+                  "active": true,
+                  "created": 1765000100
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No product exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhook_endpoints": {
+      "post": {
+        "operationId": "createWebhookEndpoint",
+        "summary": "Create a webhook endpoint",
+        "description": "Registers a URL to receive events. The signing secret is only returned in this response; store it safely.",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "HTTPS URL that will receive POST requests with events."
+                  },
+                  "enabled_events": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Event types to send, or [\"*\"] for all. See event types."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Internal description."
+                  }
+                },
+                "required": [
+                  "url",
+                  "enabled_events"
+                ]
+              },
+              "example": {
+                "url": "https://hooks.merchant.example",
+                "enabled_events": [
+                  "payment.succeeded",
+                  "refund.created"
+                ],
+                "description": "Production listener"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "we_1Mn4Bv6C",
+                  "object": "webhook_endpoint",
+                  "url": "https://hooks.merchant.example",
+                  "enabled_events": [
+                    "payment.succeeded",
+                    "refund.created"
+                  ],
+                  "description": "Production listener",
+                  "status": "enabled",
+                  "secret": "whsec_k7Q2pX9mZ4",
+                  "created": 1765150000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "url_not_https: The URL must use HTTPS and be publicly reachable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listWebhookEndpoints",
+        "summary": "List webhook endpoints",
+        "description": "Lists your webhook endpoints. Secrets are not included.",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of objects to return, between 1 and 100. Defaults to 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for pagination: the ID of the last object from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "id": "we_1Mn4Bv6C",
+                      "object": "webhook_endpoint",
+                      "url": "https://hooks.merchant.example",
+                      "enabled_events": [
+                        "payment.succeeded",
+                        "refund.created"
+                      ],
+                      "description": "Production listener",
+                      "status": "enabled",
+                      "secret": null,
+                      "created": 1765150000
+                    }
+                  ],
+                  "has_more": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhook_endpoints/{webhook_endpoint_id}": {
+      "patch": {
+        "operationId": "updateWebhookEndpoint",
+        "summary": "Update a webhook endpoint",
+        "description": "Changes the URL or subscribed events, or disables an endpoint temporarily.",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "parameters": [
+          {
+            "name": "webhook_endpoint_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the webhook endpoint, e.g. we_1Mn4Bv6C.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "New HTTPS URL."
+                  },
+                  "enabled_events": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Replaces the list of subscribed event types."
+                  },
+                  "disabled": {
+                    "type": "boolean",
+                    "description": "Set to true to pause deliveries."
+                  }
+                }
+              },
+              "example": {
+                "enabled_events": [
+                  "payment.succeeded",
+                  "payment.failed",
+                  "dispute.created"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "we_1Mn4Bv6C",
+                  "object": "webhook_endpoint",
+                  "url": "https://hooks.merchant.example",
+                  "enabled_events": [
+                    "payment.succeeded",
+                    "payment.failed",
+                    "dispute.created"
+                  ],
+                  "description": "Production listener",
+                  "status": "enabled",
+                  "secret": null,
+                  "created": 1765150000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "parameter_invalid: A parameter is missing or has an invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No webhook endpoint exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhookEndpoint",
+        "summary": "Delete a webhook endpoint",
+        "description": "Deletes a webhook endpoint. Pending deliveries are dropped.",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "parameters": [
+          {
+            "name": "webhook_endpoint_id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the webhook endpoint to delete.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "we_1Mn4Bv6C",
+                  "object": "webhook_endpoint",
+                  "deleted": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_missing: No webhook endpoint exists with the given ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event_types": {
+      "get": {
+        "operationId": "listEventTypes",
+        "summary": "List event types",
+        "description": "Returns the catalog of every event type Cobralab can send, with a short description. Use the names in enabled_events.",
+        "tags": [
+          "Event types"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "object": "list",
+                  "data": [
+                    {
+                      "object": "event_type",
+                      "name": "payment.succeeded",
+                      "description": "A payment was captured or completed successfully."
+                    },
+                    {
+                      "object": "event_type",
+                      "name": "payment.failed",
+                      "description": "A payment attempt failed; see decline_code."
+                    },
+                    {
+                      "object": "event_type",
+                      "name": "payment.requires_capture",
+                      "description": "A manual-capture payment was authorized and awaits capture."
+                    }
+                  ],
+                  "has_more": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "api_key_invalid: The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

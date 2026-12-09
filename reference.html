@@ -1,18 +1,1280 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>API Reference - Cobralab Payments</title><style>body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px;line-height:1.55;color:#1f2328}nav{padding:10px 0;border-bottom:1px solid #ddd;margin-bottom:18px}nav a{margin-right:14px}code{background:#f3f3f3;padding:1px 5px;border-radius:4px}pre{background:#f6f8fa;padding:12px;overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left}footer{margin-top:40px;font-size:12px;color:#777;border-top:1px solid #ddd;padding-top:10px}</style></head><body>
-<nav><a href="index.html">Home</a><a href="reference.html">API Reference</a><a href="openapi.json">OpenAPI spec</a><a href="release-notes.html">Release notes</a></nav>
-<h1>API Reference</h1><p>Contents: <a href="#payments">Payments</a> · <a href="#refunds">Refunds</a> · <a href="#customers">Customers</a> · <a href="#errors">Errors</a></p>
-<h2 id="payments">Payments</h2>
-<h3>Create a payment</h3><p><code>POST /v1/payments</code> — Body: <code>amount</code> (integer, minor units, required), <code>currency</code> (ISO 4217, required), <code>customer_id</code>, <code>method</code> (card|bank_transfer).</p>
-<h3>Retrieve a payment</h3><p><code>GET /v1/payments/{payment_id}</code></p>
-<h3>List payments</h3><p><code>GET /v1/payments</code> — Query: <code>limit</code>, <code>starting_after</code>, <code>status</code>.</p>
-<h3>Capture a payment</h3><p><code>POST /v1/payments/{payment_id}/capture</code> — Captures an authorized payment. Optional <code>amount</code> for partial capture.</p>
-<h2 id="refunds">Refunds</h2>
-<h3>Create a refund</h3><p><code>POST /v1/refunds</code> — Body: <code>payment_id</code> (required), <code>amount</code>, <code>reason</code>.</p>
-<h3>Retrieve a refund</h3><p><code>GET /v1/refunds/{refund_id}</code></p>
-<h2 id="customers">Customers</h2>
-<h3>Create a customer</h3><p><code>POST /v1/customers</code> — Body: <code>email</code> (required), <code>name</code>.</p>
-<h3>Update a customer</h3><p><code>PATCH /v1/customers/{customer_id}</code></p>
-<h2 id="errors">Errors</h2><table><tr><th>Code</th><th>Meaning</th></tr><tr><td>400</td><td>Invalid request</td></tr><tr><td>402</td><td>Payment declined</td></tr><tr><td>429</td><td>Rate limit exceeded (100 req/min)</td></tr></table>
-<footer>Documentación ficticia creada para pruebas de QA de IonMind Sentinel. No corresponde a ningún servicio real.</footer>
-</body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Reference - Cobralab Payments</title>
+<meta name="description" content="Fictional Cobralab Payments API documentation, created for QA testing.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<input type="checkbox" id="nav-toggle" class="nav-toggle">
+<header class="topbar">
+  <label for="nav-toggle" class="menu-btn" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="cbl-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7357f0"/><stop offset="1" stop-color="#2a1f6b"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#cbl-g)"/><path d="M21.6 10.4A8 8 0 1 0 21.6 21.6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M16 12.6l3.4 3.4-3.4 3.4-3.4-3.4z" fill="#8fe3c0"/></svg><span class="brand-name">Cobralab</span><span class="brand-tag">Payments Docs</span></a>
+  <nav class="topnav"><a href="index.html">Home</a><a href="reference.html" class="active">API Reference</a><a href="openapi.json">OpenAPI spec</a><a href="release-notes.html">Release notes</a></nav>
+  <div class="topbar-right"><span class="pill test">Test mode examples</span><span class="pill">API v1</span></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+<h4>Get started</h4><ul>
+<li><a href="index.html#overview">Overview</a></li>
+<li><a href="index.html#authentication">Authentication</a></li>
+<li><a href="index.html#idempotency">Idempotent requests</a></li>
+<li><a href="index.html#pagination">Pagination</a></li>
+<li><a href="index.html#errors">Errors</a></li>
+<li><a href="index.html#webhooks">Webhooks</a></li>
+<li><a href="index.html#rate-limits">Rate limits</a></li>
+<li><a href="index.html#versioning">Versioning</a></li>
+</ul><h4>API reference</h4><ul>
+<li class="group"><a href="#all-endpoints">All endpoints</a></li>
+<li class="group"><a href="#payments">Payments</a><ul class="sub">
+<li><a href="#create-payment"><span class="tag m-post">POST</span>Create a payment</a></li>
+<li><a href="#list-payments"><span class="tag m-get">GET</span>List payments</a></li>
+<li><a href="#get-payment"><span class="tag m-get">GET</span>Retrieve a payment</a></li>
+<li><a href="#capture-payment"><span class="tag m-post">POST</span>Capture a payment</a></li>
+<li><a href="#void-payment"><span class="tag m-post">POST</span>Void a payment</a></li>
+</ul></li>
+<li class="group"><a href="#refunds">Refunds</a><ul class="sub">
+<li><a href="#create-refund"><span class="tag m-post">POST</span>Create a refund</a></li>
+<li><a href="#list-refunds"><span class="tag m-get">GET</span>List refunds</a></li>
+<li><a href="#get-refund"><span class="tag m-get">GET</span>Retrieve a refund</a></li>
+</ul></li>
+<li class="group"><a href="#customers">Customers</a><ul class="sub">
+<li><a href="#create-customer"><span class="tag m-post">POST</span>Create a customer</a></li>
+<li><a href="#list-customers"><span class="tag m-get">GET</span>List customers</a></li>
+<li><a href="#get-customer"><span class="tag m-get">GET</span>Retrieve a customer</a></li>
+<li><a href="#update-customer"><span class="tag m-patch">PATCH</span>Update a customer</a></li>
+<li><a href="#delete-customer"><span class="tag m-delete">DELETE</span>Delete a customer</a></li>
+</ul></li>
+<li class="group"><a href="#payment-methods">Payment methods</a><ul class="sub">
+<li><a href="#attach-payment-method"><span class="tag m-post">POST</span>Attach a payment method</a></li>
+<li><a href="#list-payment-methods"><span class="tag m-get">GET</span>List payment methods</a></li>
+<li><a href="#detach-payment-method"><span class="tag m-delete">DELETE</span>Detach a payment method</a></li>
+</ul></li>
+<li class="group"><a href="#payouts">Payouts</a><ul class="sub">
+<li><a href="#create-payout"><span class="tag m-post">POST</span>Create a payout</a></li>
+<li><a href="#get-payout"><span class="tag m-get">GET</span>Retrieve a payout</a></li>
+</ul></li>
+<li class="group"><a href="#balance">Balance</a><ul class="sub">
+<li><a href="#get-balance"><span class="tag m-get">GET</span>Retrieve the balance</a></li>
+<li><a href="#list-balance-transactions"><span class="tag m-get">GET</span>List balance transactions</a></li>
+</ul></li>
+<li class="group"><a href="#disputes">Disputes</a><ul class="sub">
+<li><a href="#get-dispute"><span class="tag m-get">GET</span>Retrieve a dispute</a></li>
+<li><a href="#submit-dispute-evidence"><span class="tag m-post">POST</span>Submit dispute evidence</a></li>
+<li><a href="#close-dispute"><span class="tag m-post">POST</span>Close a dispute</a></li>
+</ul></li>
+<li class="group"><a href="#invoices">Invoices</a><ul class="sub">
+<li><a href="#create-invoice"><span class="tag m-post">POST</span>Create an invoice</a></li>
+<li><a href="#get-invoice"><span class="tag m-get">GET</span>Retrieve an invoice</a></li>
+</ul></li>
+<li class="group"><a href="#subscriptions">Subscriptions</a><ul class="sub">
+<li><a href="#create-subscription"><span class="tag m-post">POST</span>Create a subscription</a></li>
+<li><a href="#get-subscription"><span class="tag m-get">GET</span>Retrieve a subscription</a></li>
+<li><a href="#cancel-subscription"><span class="tag m-delete">DELETE</span>Cancel a subscription</a></li>
+</ul></li>
+<li class="group"><a href="#products">Products &amp; prices</a><ul class="sub">
+<li><a href="#create-product"><span class="tag m-post">POST</span>Create a product</a></li>
+<li><a href="#create-price"><span class="tag m-post">POST</span>Create a price</a></li>
+</ul></li>
+<li class="group"><a href="#webhook-endpoints">Webhook endpoints</a><ul class="sub">
+<li><a href="#create-webhook-endpoint"><span class="tag m-post">POST</span>Create a webhook endpoint</a></li>
+<li><a href="#list-webhook-endpoints"><span class="tag m-get">GET</span>List webhook endpoints</a></li>
+<li><a href="#update-webhook-endpoint"><span class="tag m-patch">PATCH</span>Update a webhook endpoint</a></li>
+<li><a href="#delete-webhook-endpoint"><span class="tag m-delete">DELETE</span>Delete a webhook endpoint</a></li>
+</ul></li>
+<li class="group"><a href="#events">Event types</a><ul class="sub">
+<li><a href="#list-event-types"><span class="tag m-get">GET</span>List event types</a></li>
+</ul></li>
+<li class="group"><a href="#errors">Error codes</a></li>
+</ul><h4>Resources</h4><ul>
+<li><a href="release-notes.html">Release notes</a></li>
+<li><a href="openapi.json">OpenAPI 3.0 spec</a></li></ul>
+</aside>
+<main class="content">
+<div class="eyebrow">API reference &middot; v1</div><h1>API Reference</h1>
+<p class="lead">Every Cobralab Payments endpoint, with parameters, a cURL request and an example response. All paths are relative to the base URL <code>https://api.cobralab.example</code> and include the version prefix <code>/v1</code>. The same endpoints are described in the machine-readable <a href="openapi.json">OpenAPI 3.0 spec</a>.</p>
+<p>Contents: <a href="#payments">Payments</a> &middot; <a href="#refunds">Refunds</a> &middot; <a href="#customers">Customers</a> &middot; <a href="#payment-methods">Payment methods</a> &middot; <a href="#payouts">Payouts</a> &middot; <a href="#balance">Balance</a> &middot; <a href="#disputes">Disputes</a> &middot; <a href="#invoices">Invoices</a> &middot; <a href="#subscriptions">Subscriptions</a> &middot; <a href="#products">Products &amp; prices</a> &middot; <a href="#webhook-endpoints">Webhook endpoints</a> &middot; <a href="#events">Event types</a> &middot; <a href="#errors">Errors</a></p>
+<h2 id="all-endpoints">All endpoints</h2><p>35 endpoints across 12 resources.</p>
+<div class="table-wrap"><table class="index-table"><thead><tr><th>Endpoint</th><th>Description</th></tr></thead><tbody>
+<tr><th colspan="2"><a href="#payments">Payments</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payments</code></td>
+<td><a href="#create-payment">Create a payment</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/payments</code></td>
+<td><a href="#list-payments">List payments</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/payments/{payment_id}</code></td>
+<td><a href="#get-payment">Retrieve a payment</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payments/{payment_id}/capture</code></td>
+<td><a href="#capture-payment">Capture a payment</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payments/{payment_id}/void</code></td>
+<td><a href="#void-payment">Void a payment</a></td></tr>
+<tr><th colspan="2"><a href="#refunds">Refunds</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/refunds</code></td>
+<td><a href="#create-refund">Create a refund</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/refunds</code></td>
+<td><a href="#list-refunds">List refunds</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/refunds/{refund_id}</code></td>
+<td><a href="#get-refund">Retrieve a refund</a></td></tr>
+<tr><th colspan="2"><a href="#customers">Customers</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/customers</code></td>
+<td><a href="#create-customer">Create a customer</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/customers</code></td>
+<td><a href="#list-customers">List customers</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/customers/{customer_id}</code></td>
+<td><a href="#get-customer">Retrieve a customer</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-patch">PATCH</span> /v1/customers/{customer_id}</code></td>
+<td><a href="#update-customer">Update a customer</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/customers/{customer_id}</code></td>
+<td><a href="#delete-customer">Delete a customer</a></td></tr>
+<tr><th colspan="2"><a href="#payment-methods">Payment methods</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/customers/{customer_id}/payment_methods</code></td>
+<td><a href="#attach-payment-method">Attach a payment method</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/customers/{customer_id}/payment_methods</code></td>
+<td><a href="#list-payment-methods">List payment methods</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/customers/{customer_id}/payment_methods/{payment_method_id}</code></td>
+<td><a href="#detach-payment-method">Detach a payment method</a></td></tr>
+<tr><th colspan="2"><a href="#payouts">Payouts</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payouts</code></td>
+<td><a href="#create-payout">Create a payout</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/payouts/{payout_id}</code></td>
+<td><a href="#get-payout">Retrieve a payout</a></td></tr>
+<tr><th colspan="2"><a href="#balance">Balance</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/balance</code></td>
+<td><a href="#get-balance">Retrieve the balance</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/balance_transactions</code></td>
+<td><a href="#list-balance-transactions">List balance transactions</a></td></tr>
+<tr><th colspan="2"><a href="#disputes">Disputes</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/disputes/{dispute_id}</code></td>
+<td><a href="#get-dispute">Retrieve a dispute</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/disputes/{dispute_id}/evidence</code></td>
+<td><a href="#submit-dispute-evidence">Submit dispute evidence</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/disputes/{dispute_id}/close</code></td>
+<td><a href="#close-dispute">Close a dispute</a></td></tr>
+<tr><th colspan="2"><a href="#invoices">Invoices</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/invoices</code></td>
+<td><a href="#create-invoice">Create an invoice</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/invoices/{invoice_id}</code></td>
+<td><a href="#get-invoice">Retrieve an invoice</a></td></tr>
+<tr><th colspan="2"><a href="#subscriptions">Subscriptions</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/subscriptions</code></td>
+<td><a href="#create-subscription">Create a subscription</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/subscriptions/{subscription_id}</code></td>
+<td><a href="#get-subscription">Retrieve a subscription</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/subscriptions/{subscription_id}</code></td>
+<td><a href="#cancel-subscription">Cancel a subscription</a></td></tr>
+<tr><th colspan="2"><a href="#products">Products &amp; prices</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/products</code></td>
+<td><a href="#create-product">Create a product</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/prices</code></td>
+<td><a href="#create-price">Create a price</a></td></tr>
+<tr><th colspan="2"><a href="#webhook-endpoints">Webhook endpoints</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-post">POST</span> /v1/webhook_endpoints</code></td>
+<td><a href="#create-webhook-endpoint">Create a webhook endpoint</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/webhook_endpoints</code></td>
+<td><a href="#list-webhook-endpoints">List webhook endpoints</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-patch">PATCH</span> /v1/webhook_endpoints/{webhook_endpoint_id}</code></td>
+<td><a href="#update-webhook-endpoint">Update a webhook endpoint</a></td></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/webhook_endpoints/{webhook_endpoint_id}</code></td>
+<td><a href="#delete-webhook-endpoint">Delete a webhook endpoint</a></td></tr>
+<tr><th colspan="2"><a href="#events">Event types</a></th></tr>
+<tr><td><code class="endpoint-sig"><span class="method m-get">GET</span> /v1/event_types</code></td>
+<td><a href="#list-event-types">List event types</a></td></tr>
+</tbody></table></div>
+<div class="resource"><h2 id="payments">Payments</h2><p class="resource-intro">A payment moves money from a customer to your Cobralab balance. Payments created with <code>capture_method=manual</code> are authorized first and must be captured or voided afterwards.</p>
+<section class="endpoint" id="create-payment"><div class="doc-col">
+<h3>Create a payment<a class="anchor" href="#create-payment" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payments</code>
+<p>Creates a payment and attempts to charge the given payment method. With <code>capture_method=manual</code> the funds are only authorized; capture them later.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">amount</span><br><span class="req">required</span></td><td class="type">integer</td><td>Amount in minor currency units (e.g. <code>4990</code> = 49.90).</td></tr><tr><td><span class="param-name">currency</span><br><span class="req">required</span></td><td class="type">string</td><td>Three-letter ISO 4217 currency code, lowercase.</td></tr><tr><td><span class="param-name">customer_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>ID of the customer this payment belongs to.</td></tr><tr><td><span class="param-name">method</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Payment method family. Defaults to <code>card</code>. One of: <code>card</code>, <code>bank_transfer</code>.</td></tr><tr><td><span class="param-name">payment_method_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Saved payment method to charge. Required for <code>card</code> unless a one-time token is used.</td></tr><tr><td><span class="param-name">capture_method</span><br><span class="opt">optional</span></td><td class="type">enum</td><td><code>automatic</code> captures immediately; <code>manual</code> only authorizes. One of: <code>automatic</code>, <code>manual</code>.</td></tr><tr><td><span class="param-name">description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Arbitrary text shown in the dashboard and on receipts.</td></tr><tr><td><span class="param-name">metadata</span><br><span class="opt">optional</span></td><td class="type">object</td><td>Up to 20 key/value pairs for your own use.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>402</code></td><td><code>card_declined</code></td><td>The card was declined; see <code>decline_code</code>.</td></tr><tr><td><code>409</code></td><td><code>idempotency_key_reused</code></td><td>The Idempotency-Key was reused with different parameters.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/payments \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-002707785191" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "amount": 4990,
+    "currency": "usd",
+    "customer_id": "cus_8LmQ2rT5vA",
+    "method": "card",
+    "payment_method_id": "pm_1Qx7KaZ2",
+    "capture_method": "manual",
+    "description": "Order 1042",
+    "metadata": {
+      "order_id": "1042"
+    }
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payment"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"amount_captured"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"amount_refunded"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"requires_capture"</span>,
+  <span class="j-key">"capture_method"</span>: <span class="j-str">"manual"</span>,
+  <span class="j-key">"method"</span>: <span class="j-str">"card"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"Order 1042"</span>,
+  <span class="j-key">"decline_code"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"order_id"</span>: <span class="j-str">"1042"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="list-payments"><div class="doc-col">
+<h3>List payments<a class="anchor" href="#list-payments" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/payments</code>
+<p>Returns payments sorted by creation date, newest first.</p>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">limit</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of objects to return, between 1 and 100. Defaults to 10.</td></tr><tr><td><span class="param-name">starting_after</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Cursor for pagination: the ID of the last object from the previous page.</td></tr><tr><td><span class="param-name">status</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Only return payments with this status. One of: <code>requires_capture</code>, <code>processing</code>, <code>succeeded</code>, <code>failed</code>, <code>voided</code>.</td></tr><tr><td><span class="param-name">customer_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Only return payments for this customer.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> https://api.cobralab.example/v1/payments \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> limit=2 \
+  <span class="c-flag">-d</span> status=succeeded</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"payment"</span>,
+      <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+      <span class="j-key">"amount_captured"</span>: <span class="j-num">4990</span>,
+      <span class="j-key">"amount_refunded"</span>: <span class="j-num">0</span>,
+      <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+      <span class="j-key">"status"</span>: <span class="j-str">"succeeded"</span>,
+      <span class="j-key">"capture_method"</span>: <span class="j-str">"automatic"</span>,
+      <span class="j-key">"method"</span>: <span class="j-str">"card"</span>,
+      <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+      <span class="j-key">"payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+      <span class="j-key">"description"</span>: <span class="j-str">"Order 1042"</span>,
+      <span class="j-key">"decline_code"</span>: <span class="j-lit">null</span>,
+      <span class="j-key">"metadata"</span>: {
+        <span class="j-key">"order_id"</span>: <span class="j-str">"1042"</span>
+      },
+      <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+      <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+    },
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm0"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"payment"</span>,
+      <span class="j-key">"amount"</span>: <span class="j-num">1200</span>,
+      <span class="j-key">"amount_captured"</span>: <span class="j-num">1200</span>,
+      <span class="j-key">"amount_refunded"</span>: <span class="j-num">0</span>,
+      <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+      <span class="j-key">"status"</span>: <span class="j-str">"succeeded"</span>,
+      <span class="j-key">"capture_method"</span>: <span class="j-str">"automatic"</span>,
+      <span class="j-key">"method"</span>: <span class="j-str">"card"</span>,
+      <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+      <span class="j-key">"payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+      <span class="j-key">"description"</span>: <span class="j-str">"Order 1041"</span>,
+      <span class="j-key">"decline_code"</span>: <span class="j-lit">null</span>,
+      <span class="j-key">"metadata"</span>: {
+        <span class="j-key">"order_id"</span>: <span class="j-str">"1041"</span>
+      },
+      <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+      <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">true</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="get-payment"><div class="doc-col">
+<h3>Retrieve a payment<a class="anchor" href="#get-payment" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/payments/{payment_id}</code>
+<p>Retrieves a payment by ID.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">payment_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the payment, e.g. <code>pay_3Nf8Qk2vT9xLm1</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No payment exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/payments/{payment_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payment"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"amount_captured"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"amount_refunded"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"requires_capture"</span>,
+  <span class="j-key">"capture_method"</span>: <span class="j-str">"manual"</span>,
+  <span class="j-key">"method"</span>: <span class="j-str">"card"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"Order 1042"</span>,
+  <span class="j-key">"decline_code"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"order_id"</span>: <span class="j-str">"1042"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="capture-payment"><div class="doc-col">
+<h3>Capture a payment<a class="anchor" href="#capture-payment" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payments/{payment_id}/capture</code>
+<p>Captures an authorized payment. Optional <code>amount</code> for partial capture; the uncaptured remainder is released.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">payment_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of a payment in status <code>requires_capture</code>.</td></tr></tbody></table></div>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">amount</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Amount to capture in minor units. Defaults to the full authorized amount.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>amount_too_large</code></td><td><code>amount</code> is greater than the authorized amount.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No payment exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>payment_not_capturable</code></td><td>The payment is not in status <code>requires_capture</code>.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/payments/{payment_id}/capture \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-004059088678" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "amount": 3000
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payment"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"amount_captured"</span>: <span class="j-num">3000</span>,
+  <span class="j-key">"amount_refunded"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"succeeded"</span>,
+  <span class="j-key">"capture_method"</span>: <span class="j-str">"manual"</span>,
+  <span class="j-key">"method"</span>: <span class="j-str">"card"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"Order 1042"</span>,
+  <span class="j-key">"decline_code"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"order_id"</span>: <span class="j-str">"1042"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="void-payment"><div class="doc-col">
+<h3>Void a payment<a class="anchor" href="#void-payment" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payments/{payment_id}/void</code>
+<p>Voids an authorized payment before capture and releases the hold on the customer's funds. Captured payments cannot be voided; create a refund instead.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">payment_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of a payment in status <code>requires_capture</code>.</td></tr></tbody></table></div>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">reason</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Why the payment is voided. One of: <code>duplicate</code>, <code>fraudulent</code>, <code>requested_by_customer</code>, <code>abandoned</code>.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No payment exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>payment_not_voidable</code></td><td>The payment was already captured, voided or failed.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/payments/{payment_id}/void \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-003452195683" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "reason": "requested_by_customer"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payment"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"amount_captured"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"amount_refunded"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"voided"</span>,
+  <span class="j-key">"capture_method"</span>: <span class="j-str">"manual"</span>,
+  <span class="j-key">"method"</span>: <span class="j-str">"card"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"Order 1042"</span>,
+  <span class="j-key">"decline_code"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"order_id"</span>: <span class="j-str">"1042"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="refunds">Refunds</h2><p class="resource-intro">Refunds return all or part of a captured payment to the customer. A payment can have several partial refunds up to its captured amount.</p>
+<section class="endpoint" id="create-refund"><div class="doc-col">
+<h3>Create a refund<a class="anchor" href="#create-refund" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/refunds</code>
+<p>Refunds a captured payment. Omit <code>amount</code> to refund the remaining refundable amount.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">payment_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the payment to refund.</td></tr><tr><td><span class="param-name">amount</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Amount to refund in minor units. Defaults to the full refundable amount.</td></tr><tr><td><span class="param-name">reason</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Reason shown to the customer and in reports. One of: <code>duplicate</code>, <code>fraudulent</code>, <code>requested_by_customer</code>.</td></tr><tr><td><span class="param-name">metadata</span><br><span class="opt">optional</span></td><td class="type">object</td><td>Key/value pairs for your own use.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>amount_exceeds_refundable</code></td><td><code>amount</code> is greater than what remains refundable.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No payment exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>payment_disputed</code></td><td>The payment has an open dispute and cannot be refunded.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/refunds \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-000442133484" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "payment_id": "pay_3Nf8Qk2vT9xLm1",
+    "amount": 1500,
+    "reason": "requested_by_customer"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"re_7Hk2Lq9P"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"refund"</span>,
+  <span class="j-key">"payment_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">1500</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"reason"</span>: <span class="j-str">"requested_by_customer"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"pending"</span>,
+  <span class="j-key">"metadata"</span>: {},
+  <span class="j-key">"created"</span>: <span class="j-num">1765203600</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="list-refunds"><div class="doc-col">
+<h3>List refunds<a class="anchor" href="#list-refunds" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/refunds</code>
+<p>Returns refunds, newest first, optionally filtered by payment.</p>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">limit</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of objects to return, between 1 and 100. Defaults to 10.</td></tr><tr><td><span class="param-name">starting_after</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Cursor for pagination: the ID of the last object from the previous page.</td></tr><tr><td><span class="param-name">payment_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Only return refunds for this payment.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> https://api.cobralab.example/v1/refunds \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> payment_id=pay_3Nf8Qk2vT9xLm1</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"re_7Hk2Lq9P"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"refund"</span>,
+      <span class="j-key">"payment_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+      <span class="j-key">"amount"</span>: <span class="j-num">1500</span>,
+      <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+      <span class="j-key">"reason"</span>: <span class="j-str">"requested_by_customer"</span>,
+      <span class="j-key">"status"</span>: <span class="j-str">"succeeded"</span>,
+      <span class="j-key">"metadata"</span>: {},
+      <span class="j-key">"created"</span>: <span class="j-num">1765203600</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">false</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="get-refund"><div class="doc-col">
+<h3>Retrieve a refund<a class="anchor" href="#get-refund" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/refunds/{refund_id}</code>
+<p>Retrieves a refund by ID.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">refund_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the refund, e.g. <code>re_7Hk2Lq9P</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No refund exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/refunds/{refund_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"re_7Hk2Lq9P"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"refund"</span>,
+  <span class="j-key">"payment_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">1500</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"reason"</span>: <span class="j-str">"requested_by_customer"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"succeeded"</span>,
+  <span class="j-key">"metadata"</span>: {},
+  <span class="j-key">"created"</span>: <span class="j-num">1765203600</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="customers">Customers</h2><p class="resource-intro">Customers let you save payment methods, group payments and run subscriptions for the same buyer.</p>
+<section class="endpoint" id="create-customer"><div class="doc-col">
+<h3>Create a customer<a class="anchor" href="#create-customer" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/customers</code>
+<p>Creates a customer.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">email</span><br><span class="req">required</span></td><td class="type">string</td><td>Customer email address. Receipts are sent here.</td></tr><tr><td><span class="param-name">name</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Full name or business name.</td></tr><tr><td><span class="param-name">phone</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Phone number in E.164 format.</td></tr><tr><td><span class="param-name">description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Internal note, not shown to the customer.</td></tr><tr><td><span class="param-name">metadata</span><br><span class="opt">optional</span></td><td class="type">object</td><td>Key/value pairs for your own use.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>409</code></td><td><code>email_already_exists</code></td><td>Another customer in this account already uses this email.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/customers \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-003240806510" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "email": "ada@shop.example",
+    "name": "Ada Ruiz",
+    "phone": "+15550100",
+    "metadata": {
+      "tier": "gold"
+    }
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"customer"</span>,
+  <span class="j-key">"email"</span>: <span class="j-str">"ada@shop.example"</span>,
+  <span class="j-key">"name"</span>: <span class="j-str">"Ada Ruiz"</span>,
+  <span class="j-key">"phone"</span>: <span class="j-str">"+15550100"</span>,
+  <span class="j-key">"description"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"default_payment_method_id"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"tier"</span>: <span class="j-str">"gold"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765100000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="list-customers"><div class="doc-col">
+<h3>List customers<a class="anchor" href="#list-customers" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/customers</code>
+<p>Returns customers, newest first.</p>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">limit</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of objects to return, between 1 and 100. Defaults to 10.</td></tr><tr><td><span class="param-name">starting_after</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Cursor for pagination: the ID of the last object from the previous page.</td></tr><tr><td><span class="param-name">email</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Only return the customer with this exact email.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> https://api.cobralab.example/v1/customers \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> limit=1</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"customer"</span>,
+      <span class="j-key">"email"</span>: <span class="j-str">"ada@shop.example"</span>,
+      <span class="j-key">"name"</span>: <span class="j-str">"Ada Ruiz"</span>,
+      <span class="j-key">"phone"</span>: <span class="j-str">"+15550100"</span>,
+      <span class="j-key">"description"</span>: <span class="j-lit">null</span>,
+      <span class="j-key">"default_payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+      <span class="j-key">"metadata"</span>: {
+        <span class="j-key">"tier"</span>: <span class="j-str">"gold"</span>
+      },
+      <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+      <span class="j-key">"created"</span>: <span class="j-num">1765100000</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">true</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="get-customer"><div class="doc-col">
+<h3>Retrieve a customer<a class="anchor" href="#get-customer" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/customers/{customer_id}</code>
+<p>Retrieves a customer by ID.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer, e.g. <code>cus_8LmQ2rT5vA</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/customers/{customer_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"customer"</span>,
+  <span class="j-key">"email"</span>: <span class="j-str">"ada@shop.example"</span>,
+  <span class="j-key">"name"</span>: <span class="j-str">"Ada Ruiz"</span>,
+  <span class="j-key">"phone"</span>: <span class="j-str">"+15550100"</span>,
+  <span class="j-key">"description"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"default_payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"tier"</span>: <span class="j-str">"gold"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765100000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="update-customer"><div class="doc-col">
+<h3>Update a customer<a class="anchor" href="#update-customer" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-patch">PATCH</span> /v1/customers/{customer_id}</code>
+<p>Updates the given fields of a customer. Fields you omit are left unchanged.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer to update.</td></tr></tbody></table></div>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">email</span><br><span class="opt">optional</span></td><td class="type">string</td><td>New email address.</td></tr><tr><td><span class="param-name">name</span><br><span class="opt">optional</span></td><td class="type">string</td><td>New name.</td></tr><tr><td><span class="param-name">phone</span><br><span class="opt">optional</span></td><td class="type">string</td><td>New phone number in E.164 format.</td></tr><tr><td><span class="param-name">default_payment_method_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Attached payment method to use by default for invoices and subscriptions.</td></tr><tr><td><span class="param-name">metadata</span><br><span class="opt">optional</span></td><td class="type">object</td><td>Keys to set; send an empty value to remove a key.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> PATCH https://api.cobralab.example/v1/customers/{customer_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "name": "Ada Ruiz Soto",
+    "default_payment_method_id": "pm_1Qx7KaZ2"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"customer"</span>,
+  <span class="j-key">"email"</span>: <span class="j-str">"ada@shop.example"</span>,
+  <span class="j-key">"name"</span>: <span class="j-str">"Ada Ruiz Soto"</span>,
+  <span class="j-key">"phone"</span>: <span class="j-str">"+15550100"</span>,
+  <span class="j-key">"description"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"default_payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"metadata"</span>: {
+    <span class="j-key">"tier"</span>: <span class="j-str">"gold"</span>
+  },
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765100000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="delete-customer"><div class="doc-col">
+<h3>Delete a customer<a class="anchor" href="#delete-customer" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/customers/{customer_id}</code>
+<p>Permanently deletes a customer and detaches all of its payment methods. Past payments are kept.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer to delete.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>customer_has_active_subscriptions</code></td><td>Cancel the customer's active subscriptions first.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> DELETE https://api.cobralab.example/v1/customers/{customer_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"customer"</span>,
+  <span class="j-key">"deleted"</span>: <span class="j-lit">true</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="payment-methods">Payment methods</h2><p class="resource-intro">Payment methods are cards or bank accounts saved to a customer. Raw card numbers never reach your server: collect them with the Cobralab client library to get a one-time <code>pm_</code> token, then attach it.</p>
+<section class="endpoint" id="attach-payment-method"><div class="doc-col">
+<h3>Attach a payment method<a class="anchor" href="#attach-payment-method" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/customers/{customer_id}/payment_methods</code>
+<p>Attaches a tokenized payment method to a customer so it can be charged again later.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer.</td></tr></tbody></table></div>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">payment_method_id</span><br><span class="req">required</span></td><td class="type">string</td><td>Token of the payment method created client-side.</td></tr><tr><td><span class="param-name">set_as_default</span><br><span class="opt">optional</span></td><td class="type">boolean</td><td>Also make it the customer's default payment method.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>payment_method_already_attached</code></td><td>The payment method belongs to another customer.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/customers/{customer_id}/payment_methods \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-001781270491" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "payment_method_id": "pm_1Qx7KaZ2",
+    "set_as_default": true
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payment_method"</span>,
+  <span class="j-key">"type"</span>: <span class="j-str">"card"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"card"</span>: {
+    <span class="j-key">"brand"</span>: <span class="j-str">"generic"</span>,
+    <span class="j-key">"last4"</span>: <span class="j-str">"1881"</span>,
+    <span class="j-key">"exp_month"</span>: <span class="j-num">8</span>,
+    <span class="j-key">"exp_year"</span>: <span class="j-num">2029</span>,
+    <span class="j-key">"funding"</span>: <span class="j-str">"credit"</span>
+  },
+  <span class="j-key">"bank_account"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765100500</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="list-payment-methods"><div class="doc-col">
+<h3>List payment methods<a class="anchor" href="#list-payment-methods" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/customers/{customer_id}/payment_methods</code>
+<p>Lists the payment methods attached to a customer.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer.</td></tr></tbody></table></div>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">type</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Filter by payment method type. One of: <code>card</code>, <code>bank_account</code>.</td></tr><tr><td><span class="param-name">limit</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of objects to return, between 1 and 100. Defaults to 10.</td></tr><tr><td><span class="param-name">starting_after</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Cursor for pagination: the ID of the last object from the previous page.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> https://api.cobralab.example/v1/customers/{customer_id}/payment_methods \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> type=card</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"payment_method"</span>,
+      <span class="j-key">"type"</span>: <span class="j-str">"card"</span>,
+      <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+      <span class="j-key">"card"</span>: {
+        <span class="j-key">"brand"</span>: <span class="j-str">"generic"</span>,
+        <span class="j-key">"last4"</span>: <span class="j-str">"1881"</span>,
+        <span class="j-key">"exp_month"</span>: <span class="j-num">8</span>,
+        <span class="j-key">"exp_year"</span>: <span class="j-num">2029</span>,
+        <span class="j-key">"funding"</span>: <span class="j-str">"credit"</span>
+      },
+      <span class="j-key">"bank_account"</span>: <span class="j-lit">null</span>,
+      <span class="j-key">"created"</span>: <span class="j-num">1765100500</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">false</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="detach-payment-method"><div class="doc-col">
+<h3>Detach a payment method<a class="anchor" href="#detach-payment-method" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/customers/{customer_id}/payment_methods/{payment_method_id}</code>
+<p>Detaches a payment method from a customer. It can no longer be charged.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer.</td></tr><tr><td><span class="param-name">payment_method_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the attached payment method.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>The customer does not exist or the payment method is not attached to it.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> DELETE https://api.cobralab.example/v1/customers/{customer_id}/payment_methods/{payment_method_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payment_method"</span>,
+  <span class="j-key">"type"</span>: <span class="j-str">"card"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"card"</span>: {
+    <span class="j-key">"brand"</span>: <span class="j-str">"generic"</span>,
+    <span class="j-key">"last4"</span>: <span class="j-str">"1881"</span>,
+    <span class="j-key">"exp_month"</span>: <span class="j-num">8</span>,
+    <span class="j-key">"exp_year"</span>: <span class="j-num">2029</span>,
+    <span class="j-key">"funding"</span>: <span class="j-str">"credit"</span>
+  },
+  <span class="j-key">"bank_account"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765100500</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="payouts">Payouts</h2><p class="resource-intro">Payouts send available balance to your registered bank account. Automatic payouts run on your schedule; use these endpoints for manual payouts.</p>
+<section class="endpoint" id="create-payout"><div class="doc-col">
+<h3>Create a payout<a class="anchor" href="#create-payout" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/payouts</code>
+<p>Sends funds from your available balance to a bank account.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">amount</span><br><span class="req">required</span></td><td class="type">integer</td><td>Amount in minor units. Must not exceed the available balance.</td></tr><tr><td><span class="param-name">currency</span><br><span class="req">required</span></td><td class="type">string</td><td>Currency of the balance to pay out.</td></tr><tr><td><span class="param-name">destination</span><br><span class="opt">optional</span></td><td class="type">string</td><td>ID of the bank account (<code>ba_</code>). Defaults to your primary account.</td></tr><tr><td><span class="param-name">description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Text shown on your bank statement.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>balance_insufficient</code></td><td>The available balance is lower than <code>amount</code>.</td></tr><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/payouts \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-000257480374" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "amount": 250000,
+    "currency": "usd",
+    "destination": "ba_9Rk3Pd7E",
+    "description": "Weekly settlement"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"po_4Tz8Wm1C"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payout"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">250000</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"in_transit"</span>,
+  <span class="j-key">"destination"</span>: <span class="j-str">"ba_9Rk3Pd7E"</span>,
+  <span class="j-key">"arrival_date"</span>: <span class="j-num">1765411200</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"Weekly settlement"</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765238400</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="get-payout"><div class="doc-col">
+<h3>Retrieve a payout<a class="anchor" href="#get-payout" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/payouts/{payout_id}</code>
+<p>Retrieves a payout by ID.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">payout_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the payout, e.g. <code>po_4Tz8Wm1C</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No payout exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/payouts/{payout_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"po_4Tz8Wm1C"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"payout"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">250000</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"paid"</span>,
+  <span class="j-key">"destination"</span>: <span class="j-str">"ba_9Rk3Pd7E"</span>,
+  <span class="j-key">"arrival_date"</span>: <span class="j-num">1765411200</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"Weekly settlement"</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765238400</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="balance">Balance</h2><p class="resource-intro">Your balance holds funds from payments, minus refunds, disputes and fees. Every movement is recorded as a balance transaction.</p>
+<section class="endpoint" id="get-balance"><div class="doc-col">
+<h3>Retrieve the balance<a class="anchor" href="#get-balance" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/balance</code>
+<p>Returns available and pending funds per currency for the authenticated account.</p>
+<h4>Parameters</h4><p>This endpoint takes no parameters.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>401</code></td><td><code>api_key_invalid</code></td><td>The API key is missing or invalid.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/balance \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"balance"</span>,
+  <span class="j-key">"available"</span>: [
+    {
+      <span class="j-key">"amount"</span>: <span class="j-num">1285040</span>,
+      <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>
+    }
+  ],
+  <span class="j-key">"pending"</span>: [
+    {
+      <span class="j-key">"amount"</span>: <span class="j-num">48150</span>,
+      <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>
+    }
+  ],
+  <span class="j-key">"livemode"</span>: <span class="j-lit">false</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="list-balance-transactions"><div class="doc-col">
+<h3>List balance transactions<a class="anchor" href="#list-balance-transactions" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/balance_transactions</code>
+<p>Returns every movement of your balance (payments, refunds, fees, disputes, payouts), newest first.</p>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">limit</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of objects to return, between 1 and 100. Defaults to 10.</td></tr><tr><td><span class="param-name">starting_after</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Cursor for pagination: the ID of the last object from the previous page.</td></tr><tr><td><span class="param-name">type</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Only return transactions of this type. One of: <code>payment</code>, <code>refund</code>, <code>dispute</code>, <code>payout</code>, <code>fee</code>, <code>adjustment</code>.</td></tr><tr><td><span class="param-name">payout_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Only return the transactions settled by this payout.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> https://api.cobralab.example/v1/balance_transactions \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> type=payment \
+  <span class="c-flag">-d</span> limit=1</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"txn_2Kp7Yv4M"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"balance_transaction"</span>,
+      <span class="j-key">"type"</span>: <span class="j-str">"payment"</span>,
+      <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+      <span class="j-key">"fee"</span>: <span class="j-num">175</span>,
+      <span class="j-key">"net"</span>: <span class="j-num">4815</span>,
+      <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+      <span class="j-key">"source_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+      <span class="j-key">"payout_id"</span>: <span class="j-lit">null</span>,
+      <span class="j-key">"available_on"</span>: <span class="j-num">1765372800</span>,
+      <span class="j-key">"created"</span>: <span class="j-num">1765200000</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">true</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="disputes">Disputes</h2><p class="resource-intro">A dispute is opened when a cardholder questions a payment with their card issuer. The disputed amount is held until the dispute closes. Respond with evidence before <code>evidence_due_by</code>.</p>
+<section class="endpoint" id="get-dispute"><div class="doc-col">
+<h3>Retrieve a dispute<a class="anchor" href="#get-dispute" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/disputes/{dispute_id}</code>
+<p>Retrieves a dispute, including the evidence submitted so far.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">dispute_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the dispute, e.g. <code>dp_6Vb1Nc8Q</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No dispute exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/disputes/{dispute_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"dp_6Vb1Nc8Q"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"dispute"</span>,
+  <span class="j-key">"payment_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"reason"</span>: <span class="j-str">"product_not_received"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"needs_response"</span>,
+  <span class="j-key">"evidence_due_by"</span>: <span class="j-num">1766016000</span>,
+  <span class="j-key">"evidence"</span>: {
+    <span class="j-key">"customer_email"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"product_description"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"shipping_tracking_number"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"receipt_file_id"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"uncategorized_text"</span>: <span class="j-lit">null</span>
+  },
+  <span class="j-key">"created"</span>: <span class="j-num">1765300000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="submit-dispute-evidence"><div class="doc-col">
+<h3>Submit dispute evidence<a class="anchor" href="#submit-dispute-evidence" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/disputes/{dispute_id}/evidence</code>
+<p>Adds or updates evidence for a dispute. Evidence is saved as a draft until you send <code>submit=true</code>; after submission it can no longer be changed.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">dispute_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the dispute.</td></tr></tbody></table></div>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_email</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Email the customer used for the purchase.</td></tr><tr><td><span class="param-name">product_description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>What was sold, in plain words.</td></tr><tr><td><span class="param-name">shipping_tracking_number</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Carrier tracking number for physical goods.</td></tr><tr><td><span class="param-name">receipt_file_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>ID of an uploaded receipt file (<code>file_</code>).</td></tr><tr><td><span class="param-name">uncategorized_text</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Any other relevant information, up to 20,000 characters.</td></tr><tr><td><span class="param-name">submit</span><br><span class="opt">optional</span></td><td class="type">boolean</td><td>Send the evidence to the issuer now. Defaults to <code>false</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No dispute exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>dispute_evidence_deadline_passed</code></td><td><code>evidence_due_by</code> has passed or evidence was already submitted.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/disputes/{dispute_id}/evidence \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "customer_email": "ada@shop.example",
+    "product_description": "Pro seat, monthly",
+    "shipping_tracking_number": "TRK-0099812",
+    "submit": true
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"dp_6Vb1Nc8Q"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"dispute"</span>,
+  <span class="j-key">"payment_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"reason"</span>: <span class="j-str">"product_not_received"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"under_review"</span>,
+  <span class="j-key">"evidence_due_by"</span>: <span class="j-num">1766016000</span>,
+  <span class="j-key">"evidence"</span>: {
+    <span class="j-key">"customer_email"</span>: <span class="j-str">"ada@shop.example"</span>,
+    <span class="j-key">"product_description"</span>: <span class="j-str">"Pro seat, monthly"</span>,
+    <span class="j-key">"shipping_tracking_number"</span>: <span class="j-str">"TRK-0099812"</span>,
+    <span class="j-key">"receipt_file_id"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"uncategorized_text"</span>: <span class="j-lit">null</span>
+  },
+  <span class="j-key">"created"</span>: <span class="j-num">1765300000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="close-dispute"><div class="doc-col">
+<h3>Close a dispute<a class="anchor" href="#close-dispute" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/disputes/{dispute_id}/close</code>
+<p>Accepts the dispute as lost. The disputed amount is returned to the cardholder and the dispute fee is kept. This cannot be undone.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">dispute_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the dispute to close.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No dispute exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>dispute_already_closed</code></td><td>The dispute is already closed.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/disputes/{dispute_id}/close \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"dp_6Vb1Nc8Q"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"dispute"</span>,
+  <span class="j-key">"payment_id"</span>: <span class="j-str">"pay_3Nf8Qk2vT9xLm1"</span>,
+  <span class="j-key">"amount"</span>: <span class="j-num">4990</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"reason"</span>: <span class="j-str">"product_not_received"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"lost"</span>,
+  <span class="j-key">"evidence_due_by"</span>: <span class="j-num">1766016000</span>,
+  <span class="j-key">"evidence"</span>: {
+    <span class="j-key">"customer_email"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"product_description"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"shipping_tracking_number"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"receipt_file_id"</span>: <span class="j-lit">null</span>,
+    <span class="j-key">"uncategorized_text"</span>: <span class="j-lit">null</span>
+  },
+  <span class="j-key">"created"</span>: <span class="j-num">1765300000</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="invoices">Invoices</h2><p class="resource-intro">Invoices request payment from a customer for one or more prices. Subscriptions create invoices automatically every period.</p>
+<section class="endpoint" id="create-invoice"><div class="doc-col">
+<h3>Create an invoice<a class="anchor" href="#create-invoice" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/invoices</code>
+<p>Creates a draft invoice for a customer. Draft invoices are finalized and sent automatically one hour after creation.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer to invoice.</td></tr><tr><td><span class="param-name">items</span><br><span class="req">required</span></td><td class="type">array</td><td>Line items, each with <code>price_id</code> and <code>quantity</code>.</td></tr><tr><td><span class="param-name">days_until_due</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Days the customer has to pay. Defaults to 30.</td></tr><tr><td><span class="param-name">description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Memo shown on the invoice.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer or price exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/invoices \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-001546131118" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "customer_id": "cus_8LmQ2rT5vA",
+    "items": [
+      {
+        "price_id": "price_3Fd8Ws1X",
+        "quantity": 2
+      }
+    ],
+    "days_until_due": 14
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"in_5Gh2Jk7L"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"invoice"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"draft"</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"amount_due"</span>: <span class="j-num">9800</span>,
+  <span class="j-key">"amount_paid"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"days_until_due"</span>: <span class="j-num">14</span>,
+  <span class="j-key">"lines"</span>: [
+    {
+      <span class="j-key">"price_id"</span>: <span class="j-str">"price_3Fd8Ws1X"</span>,
+      <span class="j-key">"quantity"</span>: <span class="j-num">2</span>,
+      <span class="j-key">"amount"</span>: <span class="j-num">9800</span>
+    }
+  ],
+  <span class="j-key">"subscription_id"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765250000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="get-invoice"><div class="doc-col">
+<h3>Retrieve an invoice<a class="anchor" href="#get-invoice" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/invoices/{invoice_id}</code>
+<p>Retrieves an invoice by ID.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">invoice_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the invoice, e.g. <code>in_5Gh2Jk7L</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No invoice exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/invoices/{invoice_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"in_5Gh2Jk7L"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"invoice"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"open"</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"amount_due"</span>: <span class="j-num">9800</span>,
+  <span class="j-key">"amount_paid"</span>: <span class="j-num">0</span>,
+  <span class="j-key">"days_until_due"</span>: <span class="j-num">14</span>,
+  <span class="j-key">"lines"</span>: [
+    {
+      <span class="j-key">"price_id"</span>: <span class="j-str">"price_3Fd8Ws1X"</span>,
+      <span class="j-key">"quantity"</span>: <span class="j-num">2</span>,
+      <span class="j-key">"amount"</span>: <span class="j-num">9800</span>
+    }
+  ],
+  <span class="j-key">"subscription_id"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765250000</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="subscriptions">Subscriptions</h2><p class="resource-intro">Subscriptions charge a customer for a recurring price every interval, creating an invoice each period.</p>
+<section class="endpoint" id="create-subscription"><div class="doc-col">
+<h3>Create a subscription<a class="anchor" href="#create-subscription" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/subscriptions</code>
+<p>Subscribes a customer to a recurring price. The first invoice is created immediately, or when the trial ends.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">customer_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the customer.</td></tr><tr><td><span class="param-name">price_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of a recurring price.</td></tr><tr><td><span class="param-name">quantity</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of units. Defaults to 1.</td></tr><tr><td><span class="param-name">trial_period_days</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Days of free trial before the first charge.</td></tr><tr><td><span class="param-name">default_payment_method_id</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Payment method to charge. Defaults to the customer's default.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>402</code></td><td><code>card_declined</code></td><td>The first payment failed; the subscription is created as <code>incomplete</code>.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No customer or price exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/subscriptions \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-001712544281" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "customer_id": "cus_8LmQ2rT5vA",
+    "price_id": "price_3Fd8Ws1X",
+    "trial_period_days": 14
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"sub_9Ab3Cd5E"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"subscription"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"price_id"</span>: <span class="j-str">"price_3Fd8Ws1X"</span>,
+  <span class="j-key">"quantity"</span>: <span class="j-num">1</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"trialing"</span>,
+  <span class="j-key">"current_period_start"</span>: <span class="j-num">1765250000</span>,
+  <span class="j-key">"current_period_end"</span>: <span class="j-num">1767928400</span>,
+  <span class="j-key">"trial_end"</span>: <span class="j-num">1766459600</span>,
+  <span class="j-key">"cancel_at_period_end"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"default_payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765250000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="get-subscription"><div class="doc-col">
+<h3>Retrieve a subscription<a class="anchor" href="#get-subscription" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/subscriptions/{subscription_id}</code>
+<p>Retrieves a subscription by ID.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">subscription_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the subscription, e.g. <code>sub_9Ab3Cd5E</code>.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No subscription exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/subscriptions/{subscription_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"sub_9Ab3Cd5E"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"subscription"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"price_id"</span>: <span class="j-str">"price_3Fd8Ws1X"</span>,
+  <span class="j-key">"quantity"</span>: <span class="j-num">1</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"active"</span>,
+  <span class="j-key">"current_period_start"</span>: <span class="j-num">1765250000</span>,
+  <span class="j-key">"current_period_end"</span>: <span class="j-num">1767928400</span>,
+  <span class="j-key">"trial_end"</span>: <span class="j-num">1766459600</span>,
+  <span class="j-key">"cancel_at_period_end"</span>: <span class="j-lit">false</span>,
+  <span class="j-key">"default_payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765250000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="cancel-subscription"><div class="doc-col">
+<h3>Cancel a subscription<a class="anchor" href="#cancel-subscription" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/subscriptions/{subscription_id}</code>
+<p>Cancels a subscription immediately, or at the end of the current period with <code>at_period_end=true</code>.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">subscription_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the subscription to cancel.</td></tr></tbody></table></div>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">at_period_end</span><br><span class="opt">optional</span></td><td class="type">boolean</td><td>Keep the subscription active until the current period ends.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No subscription exists with the given ID.</td></tr><tr><td><code>409</code></td><td><code>subscription_already_canceled</code></td><td>The subscription is already canceled.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> <span class="c-flag">-X</span> DELETE https://api.cobralab.example/v1/subscriptions/{subscription_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> at_period_end=true</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"sub_9Ab3Cd5E"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"subscription"</span>,
+  <span class="j-key">"customer_id"</span>: <span class="j-str">"cus_8LmQ2rT5vA"</span>,
+  <span class="j-key">"price_id"</span>: <span class="j-str">"price_3Fd8Ws1X"</span>,
+  <span class="j-key">"quantity"</span>: <span class="j-num">1</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"active"</span>,
+  <span class="j-key">"current_period_start"</span>: <span class="j-num">1765250000</span>,
+  <span class="j-key">"current_period_end"</span>: <span class="j-num">1767928400</span>,
+  <span class="j-key">"trial_end"</span>: <span class="j-num">1766459600</span>,
+  <span class="j-key">"cancel_at_period_end"</span>: <span class="j-lit">true</span>,
+  <span class="j-key">"default_payment_method_id"</span>: <span class="j-str">"pm_1Qx7KaZ2"</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765250000</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="products">Products &amp; prices</h2><p class="resource-intro">Products describe what you sell; prices define how much and how often to charge for a product. Prices are immutable: create a new price to change an amount.</p>
+<section class="endpoint" id="create-product"><div class="doc-col">
+<h3>Create a product<a class="anchor" href="#create-product" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/products</code>
+<p>Creates a product.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">name</span><br><span class="req">required</span></td><td class="type">string</td><td>Name shown to customers on invoices and receipts.</td></tr><tr><td><span class="param-name">description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Longer description.</td></tr><tr><td><span class="param-name">active</span><br><span class="opt">optional</span></td><td class="type">boolean</td><td>Whether the product can be sold. Defaults to <code>true</code>.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/products \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-000520553799" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "name": "Cobralab Pro seat",
+    "description": "One seat of the Pro workspace"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"prod_2Ws8Ex4R"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"product"</span>,
+  <span class="j-key">"name"</span>: <span class="j-str">"Cobralab Pro seat"</span>,
+  <span class="j-key">"description"</span>: <span class="j-str">"One seat of the Pro workspace"</span>,
+  <span class="j-key">"active"</span>: <span class="j-lit">true</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765000000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="create-price"><div class="doc-col">
+<h3>Create a price<a class="anchor" href="#create-price" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/prices</code>
+<p>Creates a one-time or recurring price for a product.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">product_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the product.</td></tr><tr><td><span class="param-name">unit_amount</span><br><span class="req">required</span></td><td class="type">integer</td><td>Amount per unit in minor units.</td></tr><tr><td><span class="param-name">currency</span><br><span class="req">required</span></td><td class="type">string</td><td>Three-letter ISO 4217 currency code, lowercase.</td></tr><tr><td><span class="param-name">recurring_interval</span><br><span class="opt">optional</span></td><td class="type">enum</td><td>Charge interval for recurring prices. Omit for one-time prices. One of: <code>day</code>, <code>week</code>, <code>month</code>, <code>year</code>.</td></tr><tr><td><span class="param-name">nickname</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Internal label, not shown to customers.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No product exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/prices \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-003100505714" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "product_id": "prod_2Ws8Ex4R",
+    "unit_amount": 4900,
+    "currency": "usd",
+    "recurring_interval": "month",
+    "nickname": "Pro monthly"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"price_3Fd8Ws1X"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"price"</span>,
+  <span class="j-key">"product_id"</span>: <span class="j-str">"prod_2Ws8Ex4R"</span>,
+  <span class="j-key">"unit_amount"</span>: <span class="j-num">4900</span>,
+  <span class="j-key">"currency"</span>: <span class="j-str">"usd"</span>,
+  <span class="j-key">"recurring_interval"</span>: <span class="j-str">"month"</span>,
+  <span class="j-key">"nickname"</span>: <span class="j-str">"Pro monthly"</span>,
+  <span class="j-key">"active"</span>: <span class="j-lit">true</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765000100</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="webhook-endpoints">Webhook endpoints</h2><p class="resource-intro">Webhook endpoints are HTTPS URLs on your server that receive event notifications. See <a href="index.html#webhooks">Webhooks</a> for signature verification.</p>
+<section class="endpoint" id="create-webhook-endpoint"><div class="doc-col">
+<h3>Create a webhook endpoint<a class="anchor" href="#create-webhook-endpoint" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-post">POST</span> /v1/webhook_endpoints</code>
+<p>Registers a URL to receive events. The signing <code>secret</code> is only returned in this response; store it safely.</p>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">url</span><br><span class="req">required</span></td><td class="type">string</td><td>HTTPS URL that will receive POST requests with events.</td></tr><tr><td><span class="param-name">enabled_events</span><br><span class="req">required</span></td><td class="type">array</td><td>Event types to send, or <code>["*"]</code> for all. See <a href="#list-event-types">event types</a>.</td></tr><tr><td><span class="param-name">description</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Internal description.</td></tr></tbody></table></div>
+<p class="callout">Supports <a href="index.html#idempotency"><code>Idempotency-Key</code></a> for safe retries.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>422</code></td><td><code>url_not_https</code></td><td>The URL must use HTTPS and be publicly reachable.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> POST https://api.cobralab.example/v1/webhook_endpoints \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Idempotency-Key: 8b1f6c2e-3d7a-4c55-9f0e-003299451805" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "url": "https://hooks.merchant.example",
+    "enabled_events": [
+      "payment.succeeded",
+      "refund.created"
+    ],
+    "description": "Production listener"
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">201 Created</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"we_1Mn4Bv6C"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"webhook_endpoint"</span>,
+  <span class="j-key">"url"</span>: <span class="j-str">"https://hooks.merchant.example"</span>,
+  <span class="j-key">"enabled_events"</span>: [
+    <span class="j-str">"payment.succeeded"</span>,
+    <span class="j-str">"refund.created"</span>
+  ],
+  <span class="j-key">"description"</span>: <span class="j-str">"Production listener"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"enabled"</span>,
+  <span class="j-key">"secret"</span>: <span class="j-str">"whsec_k7Q2pX9mZ4"</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765150000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="list-webhook-endpoints"><div class="doc-col">
+<h3>List webhook endpoints<a class="anchor" href="#list-webhook-endpoints" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/webhook_endpoints</code>
+<p>Lists your webhook endpoints. Secrets are not included.</p>
+<h4>Query parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">limit</span><br><span class="opt">optional</span></td><td class="type">integer</td><td>Number of objects to return, between 1 and 100. Defaults to 10.</td></tr><tr><td><span class="param-name">starting_after</span><br><span class="opt">optional</span></td><td class="type">string</td><td>Cursor for pagination: the ID of the last object from the previous page.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-G</span> https://api.cobralab.example/v1/webhook_endpoints \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-d</span> limit=10</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"id"</span>: <span class="j-str">"we_1Mn4Bv6C"</span>,
+      <span class="j-key">"object"</span>: <span class="j-str">"webhook_endpoint"</span>,
+      <span class="j-key">"url"</span>: <span class="j-str">"https://hooks.merchant.example"</span>,
+      <span class="j-key">"enabled_events"</span>: [
+        <span class="j-str">"payment.succeeded"</span>,
+        <span class="j-str">"refund.created"</span>
+      ],
+      <span class="j-key">"description"</span>: <span class="j-str">"Production listener"</span>,
+      <span class="j-key">"status"</span>: <span class="j-str">"enabled"</span>,
+      <span class="j-key">"secret"</span>: <span class="j-lit">null</span>,
+      <span class="j-key">"created"</span>: <span class="j-num">1765150000</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">false</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="update-webhook-endpoint"><div class="doc-col">
+<h3>Update a webhook endpoint<a class="anchor" href="#update-webhook-endpoint" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-patch">PATCH</span> /v1/webhook_endpoints/{webhook_endpoint_id}</code>
+<p>Changes the URL or subscribed events, or disables an endpoint temporarily.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">webhook_endpoint_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the webhook endpoint, e.g. <code>we_1Mn4Bv6C</code>.</td></tr></tbody></table></div>
+<h4>Body parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">url</span><br><span class="opt">optional</span></td><td class="type">string</td><td>New HTTPS URL.</td></tr><tr><td><span class="param-name">enabled_events</span><br><span class="opt">optional</span></td><td class="type">array</td><td>Replaces the list of subscribed event types.</td></tr><tr><td><span class="param-name">disabled</span><br><span class="opt">optional</span></td><td class="type">boolean</td><td>Set to <code>true</code> to pause deliveries.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>400</code></td><td><code>parameter_invalid</code></td><td>A parameter is missing or has an invalid value.</td></tr><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No webhook endpoint exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> PATCH https://api.cobralab.example/v1/webhook_endpoints/{webhook_endpoint_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y" \
+  <span class="c-flag">-H</span> "Content-Type: application/json" \
+  <span class="c-flag">-d</span> '{
+    "enabled_events": [
+      "payment.succeeded",
+      "payment.failed",
+      "dispute.created"
+    ]
+  }'</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"we_1Mn4Bv6C"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"webhook_endpoint"</span>,
+  <span class="j-key">"url"</span>: <span class="j-str">"https://hooks.merchant.example"</span>,
+  <span class="j-key">"enabled_events"</span>: [
+    <span class="j-str">"payment.succeeded"</span>,
+    <span class="j-str">"payment.failed"</span>,
+    <span class="j-str">"dispute.created"</span>
+  ],
+  <span class="j-key">"description"</span>: <span class="j-str">"Production listener"</span>,
+  <span class="j-key">"status"</span>: <span class="j-str">"enabled"</span>,
+  <span class="j-key">"secret"</span>: <span class="j-lit">null</span>,
+  <span class="j-key">"created"</span>: <span class="j-num">1765150000</span>
+}</code></pre></div>
+</div></div></section>
+<section class="endpoint" id="delete-webhook-endpoint"><div class="doc-col">
+<h3>Delete a webhook endpoint<a class="anchor" href="#delete-webhook-endpoint" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-delete">DELETE</span> /v1/webhook_endpoints/{webhook_endpoint_id}</code>
+<p>Deletes a webhook endpoint. Pending deliveries are dropped.</p>
+<h4>Path parameters</h4><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><span class="param-name">webhook_endpoint_id</span><br><span class="req">required</span></td><td class="type">string</td><td>ID of the webhook endpoint to delete.</td></tr></tbody></table></div>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>resource_missing</code></td><td>No webhook endpoint exists with the given ID.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> <span class="c-flag">-X</span> DELETE https://api.cobralab.example/v1/webhook_endpoints/{webhook_endpoint_id} \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"id"</span>: <span class="j-str">"we_1Mn4Bv6C"</span>,
+  <span class="j-key">"object"</span>: <span class="j-str">"webhook_endpoint"</span>,
+  <span class="j-key">"deleted"</span>: <span class="j-lit">true</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="events">Event types</h2><p class="resource-intro">The catalog of event types that can be sent to webhook endpoints.</p>
+<section class="endpoint" id="list-event-types"><div class="doc-col">
+<h3>List event types<a class="anchor" href="#list-event-types" aria-label="Link to this endpoint">#</a></h3>
+<code class="endpoint-sig"><span class="method m-get">GET</span> /v1/event_types</code>
+<p>Returns the catalog of every event type Cobralab can send, with a short description. Use the names in <code>enabled_events</code>.</p>
+<h4>Parameters</h4><p>This endpoint takes no parameters.</p>
+<h4>Errors</h4><div class="table-wrap"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>401</code></td><td><code>api_key_invalid</code></td><td>The API key is missing or invalid.</td></tr></tbody></table></div>
+</div><div class="code-col"><div class="code-panel">
+<div class="code-block"><div class="code-head"><span>Request</span><span>cURL</span></div><pre><code><span class="c-cmd">curl</span> https://api.cobralab.example/v1/event_types \
+  <span class="c-flag">-H</span> "Authorization: Bearer cbl_sk_test_51Hc0bRaL4bT3stK3y"</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Response</span><span class="status ok">200 OK</span></div><pre><code>{
+  <span class="j-key">"object"</span>: <span class="j-str">"list"</span>,
+  <span class="j-key">"data"</span>: [
+    {
+      <span class="j-key">"object"</span>: <span class="j-str">"event_type"</span>,
+      <span class="j-key">"name"</span>: <span class="j-str">"payment.succeeded"</span>,
+      <span class="j-key">"description"</span>: <span class="j-str">"A payment was captured or completed successfully."</span>
+    },
+    {
+      <span class="j-key">"object"</span>: <span class="j-str">"event_type"</span>,
+      <span class="j-key">"name"</span>: <span class="j-str">"payment.failed"</span>,
+      <span class="j-key">"description"</span>: <span class="j-str">"A payment attempt failed; see decline_code."</span>
+    },
+    {
+      <span class="j-key">"object"</span>: <span class="j-str">"event_type"</span>,
+      <span class="j-key">"name"</span>: <span class="j-str">"payment.requires_capture"</span>,
+      <span class="j-key">"description"</span>: <span class="j-str">"A manual-capture payment was authorized and awaits capture."</span>
+    }
+  ],
+  <span class="j-key">"has_more"</span>: <span class="j-lit">true</span>
+}</code></pre></div>
+</div></div></section>
+</div>
+<div class="resource"><h2 id="errors">Errors</h2><p class="resource-intro">Cobralab uses conventional HTTP status codes. The error body format, error types and decline codes are described in the <a href="index.html#errors">Errors guide</a>.</p>
+<div class="table-wrap"><table><thead><tr><th>Code</th><th>Meaning</th><th>Details</th></tr></thead><tbody><tr><td><code>400</code></td><td>Invalid request</td><td>A parameter is missing, malformed or not allowed.</td></tr><tr><td><code>401</code></td><td>Unauthorized</td><td>No valid API key was provided.</td></tr><tr><td><code>402</code></td><td>Payment declined</td><td>The request was valid but the payment failed; see <code>decline_code</code>.</td></tr><tr><td><code>403</code></td><td>Forbidden</td><td>The API key does not have permission for this request (for example a test key on live data).</td></tr><tr><td><code>404</code></td><td>Not found</td><td>The requested object does not exist.</td></tr><tr><td><code>409</code></td><td>Conflict</td><td>The request conflicts with the object's state or reuses an idempotency key.</td></tr><tr><td><code>422</code></td><td>Unprocessable</td><td>The request is well-formed but semantically invalid.</td></tr><tr><td><code>429</code></td><td>Too many requests</td><td>Rate limit exceeded (100 req/min).</td></tr><tr><td><code>500</code></td><td>Server error</td><td>Something went wrong on Cobralab's side. Retry with the same idempotency key.</td></tr></tbody></table></div></div>
+<footer class="site-footer">
+  <div class="footer-links"><a href="index.html">Home</a><a href="reference.html">API Reference</a><a href="openapi.json">OpenAPI spec</a><a href="release-notes.html">Release notes</a></div>
+  <p class="disclaimer">Documentación ficticia creada para pruebas de QA de IonMind Sentinel. No corresponde a ningún servicio real.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
